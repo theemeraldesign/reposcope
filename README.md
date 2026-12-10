@@ -1,45 +1,53 @@
 # RepoScope
 
-GitHub intelligence for repository analytics, continuous monitoring, AI-assisted insights, and software project health reports.
+**GitHub intelligence for understanding repository activity, engineering health and project progress.**
 
-## Project status
+RepoScope is a developer-focused project intended to turn GitHub repository data into understandable reports and ongoing project insights. It aims to help individuals and teams see what is happening across their codebases, identify maintenance risks and make better-informed engineering decisions.
 
-The engineering foundation is in progress. The Supabase project is connected and its initial schema is deployed. The React + Vite web application shell and authentication screens are committed. GitHub App integration, API authorization, repository collection, analysis processing, and production deployment remain in progress.
+## Product direction
 
-## Planned capabilities
+- Connect GitHub accounts and authorised repositories through a GitHub App.
+- Analyse repository activity, contributors, issues and pull requests.
+- Review dependency and maintenance signals.
+- Produce explainable repository health assessments.
+- Monitor selected repositories over time.
+- Generate reports with evidence, recommendations and share controls.
 
-- Public and private repository analysis through an authorised GitHub App
-- Repository activity, contributor, issue, pull request, and dependency analytics
-- Explainable repository health scoring
-- Continuous monitoring and notifications
-- Evidence-grounded AI explanations and recommendations
-- Interactive reports, PDF exports, and controlled share links
+## Architecture
 
-## Technology
+The repository's current implementation foundation includes React, Vite and TypeScript; Supabase Auth and PostgreSQL; Cloudflare Workers, Queues and Cron Triggers; GitHub App and GitHub APIs; and pnpm workspaces.
 
-- React, Vite, and TypeScript
-- Cloudflare Workers, Queues, and Cron Triggers
-- Supabase PostgreSQL and Auth
-- GitHub App and GitHub APIs
-- pnpm workspaces
+## Current implementation status
+
+The repository documentation records this progress:
+- Supabase project connected and initial database schema deployed.
+- React + Vite application shell and authentication screens committed.
+- GitHub App integration, repository authorisation, data collection, analysis processing and production deployment remain in progress.
+
+This is a work in progress. Planned features are not represented as production-ready capabilities.
 
 ## Local development
 
 1. Copy `apps/web/.env.example` to `apps/web/.env.local`.
-2. Set the Supabase project URL and publishable key.
+2. Configure the Supabase project URL and publishable key.
 3. Install dependencies with `pnpm install`.
-4. Start the frontend with `pnpm dev`.
+4. Start the application with `pnpm dev`.
 
-Never place Supabase secret/service-role keys in the frontend environment.
+Never expose Supabase secret or service-role keys in browser code.
 
-## Security
+## Security principles
 
-Private repository data must remain private. All access decisions must be enforced server-side and backed by database policies. Never commit credentials, tokens, private repository contents, or production secrets.
+- Request only the GitHub permissions required for each feature.
+- Keep private repository data private.
+- Enforce authorisation on trusted server-side code.
+- Apply database access policies to user-owned data.
+- Never commit credentials, tokens or production secrets.
 
-## Documentation
+## Links
 
-See `docs/` for architecture and engineering decisions.
+- [Source code](https://github.com/theemeraldesign/reposcope)
+- [Issues](https://github.com/theemeraldesign/reposcope/issues)
+- [Emerald Designs](https://emeralddesigns.cc.cd)
 
-## License
-
-License selection is pending final review.
+---
+RepoScope is developed under the Emerald Designs project portfolio.
