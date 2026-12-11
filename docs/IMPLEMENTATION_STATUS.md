@@ -1,36 +1,40 @@
 # RepoScope Implementation Status
 
-Last updated: 2026-11-21
+Last updated: 2026-12-11
 
 ## Completed
 
 - React + Vite dashboard and Supabase Auth screens are present in the repository.
-- Supabase project `reposcope` is active in the Projects Account.
+- Supabase project `reposcope` is active in the Projects Account, region `eu-west-1`.
 - Initial schema and foreign-key indexes are deployed.
-- Seven public tables exist and all have Row Level Security enabled.
+- Seven public tables exist, and all seven have Row Level Security enabled.
 - Cloudflare workers.dev subdomain `reposcope.workers.dev` is provisioned.
 - API Worker is deployed at `https://reposcope-api.reposcope.workers.dev`.
-- API health, Supabase session validation, user-scoped repository reads, GitHub installation entry, setup callback, repository sync, and webhook signature verification are implemented.
+- Analysis Worker is deployed at `https://reposcope-analysis.reposcope.workers.dev`.
+- API health, Supabase session validation, user-scoped repository reads, GitHub installation entry, setup callback, repository sync, webhook signature verification, and authenticated manual analysis requests are implemented.
 - API Worker has the `reposcope-events` queue producer binding.
-- Analysis Worker is deployed with GitHub App authentication, repository data collection, snapshots, and heuristic scoring.
-- `reposcope-analysis` and `reposcope-events` queues are created; the analysis Worker is attached as a consumer to both.
-- API Worker accepts authenticated manual analysis requests and enqueues jobs through `reposcope-events`.
-- GitHub webhook deliveries are verified, deduplicated, persisted, and routed to repository re-analysis when relevant.
+- Analysis Worker is attached as a consumer to both `reposcope-events` and `reposcope-analysis`.
+- Analysis Worker source includes GitHub App authentication, repository data collection, snapshots, heuristic scoring, webhook processing, and analysis queue handling.
+- GitHub App ID, slug, private key, state-signing secret, webhook secret, and Supabase service-role credentials are configured in the relevant Cloudflare Workers. Secret values remain server-side.
 - Repository scoring unit tests are in place.
 - GitHub Actions CI passes lint, typecheck, production build, and tests.
-- Cloudflare Pages project `reposcope-cvr.pages.dev` is created with the Vite build configuration and public Supabase frontend variables.
-- Worker source and configuration are tracked in GitHub.
+- Cloudflare Pages project `reposcope` is connected to `theemeraldesign/reposcope`, deploying from `main`.
+- Latest verified Pages production deployment succeeded on 10 December 2026 at `https://reposcope-cvr.pages.dev`.
+- Cloudflare Pages has the public Supabase URL and publishable key configured for preview and production.
+- Worker source, configuration, database migrations, and project documentation are tracked in GitHub.
 
 ## In progress
 
-- Connect the Cloudflare Pages project to the GitHub repository. Cloudflare's Git integration currently returns an internal installation error and requires GitHub authorization/reinstallation.
-- Complete the RepoScope GitHub App installation flow and test it with selected public and private repositories.
-- Verify end-to-end analysis against a real installed repository and inspect saved snapshots, scores, and findings.
-- Add queue-processing integration tests.
+- Verify the GitHub App installation flow with a real signed-in RepoScope user and selected public/private repositories.
+- Verify end-to-end repository analysis against a real installed repository, including saved snapshots, scores, findings, and queue outcomes.
+- Add queue-processing integration tests and failure/retry coverage.
 - Implement reports, PDF exports, and share links.
-- Configure frontend hosting and a production domain.
-- Verify builds, typechecks, lint, and integration tests in CI.
+- Configure a production custom domain.
+- Implement scheduled repository refresh after the scheduled handler is ready and tested. No Cron Triggers are currently configured.
+- Expand the dashboard beyond its current authentication, repository list, and manual analysis foundation.
 
-## Required external setup
+## External verification still required
 
-Follow [GitHub App Setup](./GITHUB_APP_SETUP.md). Keep the private key and service-role key inside Cloudflare Worker secrets. Never commit them to Git.
+The presence of Cloudflare GitHub App credentials confirms configuration, not a successful installation or end-to-end authorization. Complete a real GitHub installation and analysis test before treating repository sync and analysis as production-verified.
+
+Keep all private keys and service-role credentials inside Cloudflare Worker secrets. Never commit them to Git or expose them in frontend variables.
