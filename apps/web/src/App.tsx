@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, ArrowUpRight, ArrowRight, ChevronRight, Github, ShieldCheck, Sparkles, CheckCircle2, Code2, GitPullRequest, Shield, Zap } from 'lucide-react';
+import { Activity, ArrowUpRight, ArrowRight, ChevronRight, Github, LockKeyhole, ShieldCheck, Sparkles, CheckCircle2, Code2, GitPullRequest, Shield, Zap } from 'lucide-react';
 import { createClient, type Session } from '@supabase/supabase-js';
 import Dashboard from './Dashboard';
 
