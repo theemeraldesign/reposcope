@@ -4,7 +4,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import {
   Activity, ArrowDownToLine, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight,
   CircleHelp, Clock3, ExternalLink, FileText, Filter, GitBranch, Github, LockKeyhole,
-  LayoutDashboard, LogOut, Menu, Plus, Printer, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Star, X, Zap
+  LayoutDashboard, LogOut, Menu, Plus, Printer, RefreshCw, Search, Settings2, ShieldCheck, Star, X, Zap
 } from 'lucide-react';
 
 type Repo = { id: string; full_name: string; description: string | null; visibility: 'public' | 'private'; updated_at: string; default_branch?: string | null; is_archived?: boolean; last_synced_at?: string | null };
@@ -296,7 +296,7 @@ function TrendPanel({ runs, snapshots, repos }: { runs: Run[]; snapshots: any[];
     </div>
   </section>;
 }
-function Overview({ repos, runs, snapshots, stars, averageScore, latestCompletedRuns, latestByRepo, repoById, navigate, githubConnected, runAnalysis, busy }: any) {
+function Overview({ repos, runs, snapshots, stars, latestCompletedRuns, latestByRepo, repoById, navigate, githubConnected, runAnalysis, busy }: any) {
   const completed = runs.filter((r: Run) => r.status === 'completed').length;
   const queued = runs.filter((r: Run) => r.status === 'queued' || r.status === 'running').length;
   const recent = runs.slice(0,5);
