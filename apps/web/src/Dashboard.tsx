@@ -29,10 +29,8 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profile, setProfile] = useState({ display_name: '', avatar_url: '' });
   const [installations, setInstallations] = useState<any[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
 
   const loadWorkspace = useCallback(async () => {
-    setRefreshing(true);
     const [runResult, reportResult, profileResult, installationResult, snapshotResult] = await Promise.all([
       supabase.from('analysis_runs').select('id,repository_id,status,score,findings,score_breakdown,error_code,created_at,completed_at').order('created_at', { ascending: false }).limit(150),
       supabase.from('reports').select('id,repository_id,analysis_run_id,title,visibility,report_data,created_at').order('created_at', { ascending: false }),
@@ -50,7 +48,6 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
       for (const item of snapshotResult.data ?? []) if (!latest[item.repository_id]) latest[item.repository_id] = item;
       setSnapshots(latest);
     }
-    setRefreshing(false);
   }, [supabase, session.user.id]);
 
   useEffect(() => { void loadWorkspace(); }, [loadWorkspace]);
