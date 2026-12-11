@@ -129,6 +129,9 @@ function App() {
     }
   }
 
+  const sharedMatch = window.location.pathname.match(/^\\/shared\\/([A-Za-z0-9_-]+)$/);
+  if (sharedMatch) return <SharedReportPage token={sharedMatch[1]} />;
+
   if (!supabase) return <SetupScreen />;
   if (loading) return <div className="loading-screen"><span className="brand-mark">R</span><p>Preparing your workspace…</p></div>;
   if (['/privacy', '/terms', '/security', '/cookies'].includes(window.location.pathname)) return <LegalPage />;
@@ -147,6 +150,47 @@ function App() {
     githubError={githubError}
     analysisNotice={analysisNotice}
   />;
+}
+
+
+function SharedReportPage({ token }: { token: string }) {
+  const [report, setReport] = useState<any>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    fetch(`https://reposcope-api.reposcope.workers.dev/v1/shared-reports/${encodeURIComponent(token)}`)
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error === 'SHARED_REPORT_NOT_FOUND' ? 'This report link is invalid or has been revoked.' : 'Could not load this report.');
+        if (active) setReport(result.report);
+      })
+      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Could not load this report.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [token]);
+  if (loading) return <div className="loading-screen"><span className="brand-mark">R</span><p>Loading shared report…</p></div>;
+  if (error || !report) return <main className="loading-screen"><h1>Report unavailable</h1><p>{error || 'This report link is no longer available.'}</p><a href="/">Go to RepoScope</a></main>;
+  const data = report.report_data || {};
+  const dimensions = Object.entries(data.score_breakdown || {}) as [string, any][];
+  const findings = Array.isArray(data.findings) ? data.findings : [];
+  return <main style={{minHeight:'100vh',background:'#f4f8f5',padding:'36px 18px',color:'#18342a'}}>
+    <article style={{maxWidth:920,margin:'0 auto',background:'#fff',border:'1px solid #e1eae4',borderRadius:20,padding:'clamp(22px,5vw,48px)',boxShadow:'0 16px 48px rgba(20,60,40,.06)'}}>
+      <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,borderBottom:'1px solid #e7eee9',paddingBottom:20}}>
+        <a href="/" style={{fontWeight:800,color:'#16734e',textDecoration:'none'}}>RepoScope</a><span style={{fontSize:12,color:'#718078'}}>SHARED REPORT · READ ONLY</span>
+      </header>
+      <p style={{fontSize:12,letterSpacing:'.12em',fontWeight:700,color:'#438365',marginTop:32}}>REPOSITORY HEALTH REPORT</p>
+      <h1 style={{fontSize:'clamp(26px,5vw,38px)',lineHeight:1.2,margin:'10px 0'}}>{report.title}</h1>
+      <p style={{color:'#718078'}}>Created {new Date(report.created_at).toLocaleDateString()}</p>
+      <div style={{fontSize:44,fontWeight:800,color:'#16734e',margin:'24px 0'}}>{data.score == null ? 'Score unavailable' : Math.round(Number(data.score)) + ' / 100'}</div>
+      <h2>Assessment dimensions</h2>
+      <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:14}}><thead><tr>{['Dimension','Score','Status','Evidence'].map(label=><th key={label} style={{textAlign:'left',padding:12,background:'#f3f7f4'}}>{label}</th>)}</tr></thead><tbody>{dimensions.map(([key,item])=><tr key={key}>{[key.replace(/_/g,' '),item?.score == null ? 'Not assessed' : item.score+'/100',item?.status || 'available',JSON.stringify(item?.evidence || {})].map((value,i)=><td key={i} style={{padding:12,borderBottom:'1px solid #e7eee9',verticalAlign:'top',overflowWrap:'anywhere'}}>{value}</td>)}</tr>)}</tbody></table></div>
+      <h2 style={{marginTop:32}}>Findings and recommendations</h2>
+      {findings.length ? findings.map((item:any,index:number)=><section key={index} style={{padding:'16px 0',borderBottom:'1px solid #e7eee9'}}><small style={{color:'#438365',fontWeight:800,textTransform:'uppercase'}}>{item.severity || 'info'}</small><h3 style={{margin:'6px 0'}}>{item.title}</h3><p style={{margin:0,color:'#64766c'}}>{item.detail}</p></section>) : <p>No findings recorded.</p>}
+      <p style={{fontSize:12,color:'#829087',marginTop:30}}>RepoScope scores are heuristic indicators. They are not a security certification.</p>
+      <a href="/" style={{display:'inline-block',marginTop:12,color:'#16734e',fontWeight:700}}>Explore RepoScope</a>
+    </article>
+  </main>;
 }
 
 function LandingPage() {
