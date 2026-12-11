@@ -16,7 +16,7 @@ function App() {
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>(window.location.pathname === '/sign' ? 'signup' : 'signin');
   const [authError, setAuthError] = useState('');
   const [googleBusy, setGoogleBusy] = useState(false);
   const [repos, setRepos] = useState<Repo[]>([]);
