@@ -436,3 +436,9 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
  .landing-feature-grid p{font-size:12px!important}
  .landing-nav .rs-wordmark{font-size:17px!important}
 }
+
+/* Tighten the logo and wordmark lockup consistently */
+.rs-brand-lockup{gap:3px!important}
+.rs-topbar-brand{gap:3px!important}
+.landing-brand{gap:3px!important}
+.rs-brand-lockup .rs-wordmark{margin-left:0!important}
