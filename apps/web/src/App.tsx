@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowUpRight, ArrowRight, Bell, BookOpen, ChevronRight, CircleHelp, GitBranch, Github, LayoutDashboard, LockKeyhole, Plus, Search, Settings2, ShieldCheck, Sparkles, Star, Menu, X, CheckCircle2, Code2, GitPullRequest, Shield, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Activity, ArrowUpRight, ArrowRight, ChevronRight, Github, ShieldCheck, Sparkles, CheckCircle2, Code2, GitPullRequest, Shield, Zap } from 'lucide-react';
 import { createClient, type Session } from '@supabase/supabase-js';
 import Dashboard from './Dashboard';
 
@@ -18,11 +18,7 @@ function App() {
   const [authError, setAuthError] = useState('');
   const [googleBusy, setGoogleBusy] = useState(false);
   const [repos, setRepos] = useState<Repo[]>([]);
-  const [analysisByRepo, setAnalysisByRepo] = useState<Record<string, { status: string; score: number | null }>>({});
-  const [analysisBusy, setAnalysisBusy] = useState<string | null>(null);
   const [analysisNotice, setAnalysisNotice] = useState('');
-  const [query, setQuery] = useState('');
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [githubBusy, setGithubBusy] = useState(false);
   const [githubError, setGithubError] = useState('');
   const [githubConnected, setGithubConnected] = useState(false);
@@ -48,23 +44,6 @@ function App() {
     supabase.from('repositories').select('id,full_name,description,visibility,updated_at,default_branch,is_archived,last_synced_at').order('updated_at', { ascending: false })
       .then(({ data }) => setRepos((data ?? []) as Repo[]));
   }, [session]);
-
-  useEffect(() => {
-    if (!supabase || !session?.user) { setAnalysisByRepo({}); return; }
-    const refreshAnalysis = () => {
-      supabase.from('analysis_runs').select('repository_id,status,score,created_at').order('created_at', { ascending: false }).limit(100)
-        .then(({ data }) => {
-          const latest: Record<string, { status: string; score: number | null }> = {};
-          for (const run of data ?? []) if (!latest[run.repository_id]) latest[run.repository_id] = { status: run.status, score: run.score === null ? null : Number(run.score) };
-          setAnalysisByRepo(latest);
-        });
-    };
-    refreshAnalysis();
-    const interval = window.setInterval(refreshAnalysis, 8000);
-    return () => window.clearInterval(interval);
-  }, [session, repos]);
-
-  const filteredRepos = useMemo(() => repos.filter((repo) => repo.full_name.toLowerCase().includes(query.toLowerCase())), [repos, query]);
 
   async function signInWithGoogle() {
     if (!supabase) return;
@@ -93,7 +72,6 @@ function App() {
 
   async function runAnalysis(repositoryId: string) {
     if (!session) return;
-    setAnalysisBusy(repositoryId);
     setAnalysisNotice('');
     try {
       const response = await fetch(`https://reposcope-api.reposcope.workers.dev/v1/repositories/${repositoryId}/analyze`, {
@@ -102,12 +80,10 @@ function App() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not start repository analysis.');
-      setAnalysisByRepo((current) => ({ ...current, [repositoryId]: { status: 'queued', score: null } }));
       setAnalysisNotice('Analysis queued. RepoScope is collecting repository evidence.');
     } catch (error) {
       setAnalysisNotice(error instanceof Error ? error.message : 'Analysis request failed.');
     } finally {
-      setAnalysisBusy(null);
     }
   }
 
@@ -227,9 +203,6 @@ function LegalPage() {
   return <main className="rs-legal-page"><header><a href="/" className="rs-legal-brand"><img src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt="RepoScope"/></a><a href="/login">Sign in <ArrowUpRight size={14}/></a></header><article><a href="/" className="rs-back-link">← Back to RepoScope</a><span className="rs-eyebrow">REPOSCOPE POLICIES</span><h1>{page.title}</h1><p className="rs-legal-intro">{page.intro}</p>{page.sections.map(section => <section key={section.title}><h2>{section.title}</h2><p>{section.body}</p></section>)}<div className="rs-legal-contact">Questions? <a href="mailto:support@getreposcope.cc.cd">support@getreposcope.cc.cd</a></div></article><footer>© {new Date().getFullYear()} RepoScope · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/security">Security</a> · <a href="/cookies">Cookies</a></footer></main>;
 }
 
-function Metric({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note: string }) {
-  return <div className="metric-card"><div className="metric-top"><span className="metric-icon">{icon}</span><span>{label}</span></div><strong>{value}</strong><p>{note}</p></div>;
-}
 function SetupScreen() {
   return <div className="auth-page"><div className="auth-card"><span className="brand-mark">R</span><h1>Configure RepoScope</h1><p>Add the Supabase project URL and publishable key to the web app environment before starting the frontend.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div></div>;
 }
