@@ -128,9 +128,8 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
     <main className="rs-main">
       <header className="rs-topbar">
         <a className="rs-topbar-brand rs-brand-lockup" href="/" aria-label="RepoScope home"><img src={logo} alt=""/><span className="rs-wordmark">RepoScope</span></a>
-        <button className="rs-icon-button rs-mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19}/></button>
         <div className="rs-breadcrumb"><span>Workspace</span><ChevronRight size={14}/><strong>{pageTitles[page]}</strong></div>
-        <div className="rs-top-actions"><span className="rs-live-dot"/><span>Workspace live</span><button className="rs-icon-button" title="Refresh workspace" onClick={loadWorkspace}><RefreshCw size={16}/></button></div>
+        <button className="rs-icon-button rs-menu-toggle" onClick={() => setMobileOpen(true)} aria-label="Open navigation" title="Open navigation"><Menu size={19}/></button>
       </header>
       <div className="rs-content">
         {(githubConnected || githubError || analysisNotice || notice) && <div className={githubError || (notice && /could not|error/i.test(notice)) ? 'rs-alert error' : 'rs-alert'} role="status">{githubConnected && <CheckCircle2 size={16}/>}<span>{githubConnected ? 'GitHub connected. Your repositories are ready.' : githubError || analysisNotice || notice}</span><button onClick={() => {setNotice('');}}><X size={15}/></button></div>}
