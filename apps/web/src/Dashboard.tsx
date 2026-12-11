@@ -127,6 +127,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
     {mobileOpen && <button className="rs-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
     <main className="rs-main">
       <header className="rs-topbar">
+        <a className="rs-topbar-brand rs-brand-lockup" href="/" aria-label="RepoScope home"><img src={logo} alt=""/><span className="rs-wordmark">RepoScope</span></a>
         <button className="rs-icon-button rs-mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19}/></button>
         <div className="rs-breadcrumb"><span>Workspace</span><ChevronRight size={14}/><strong>{pageTitles[page]}</strong></div>
         <div className="rs-top-actions"><span className="rs-live-dot"/><span>Workspace live</span><button className="rs-icon-button" title="Refresh workspace" onClick={loadWorkspace}><RefreshCw size={16}/></button></div>
