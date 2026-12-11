@@ -81,8 +81,16 @@ async function adminRequest(path, env, options = {}) {
     error.detail = (await response.text()).slice(0, 500);
     throw error;
   }
-  if (response.status === 204) return null;
-  return response.json();
+  const responseText = await response.text();
+  if (!responseText) return null;
+  try {
+    return JSON.parse(responseText);
+  } catch {
+    const error = new Error("Supabase returned an invalid JSON response");
+    error.status = response.status;
+    error.retryable = response.status >= 500;
+    throw error;
+  }
 }
 
 function scoreActivity(commits) {
