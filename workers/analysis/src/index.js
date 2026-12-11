@@ -146,11 +146,15 @@ export function scoreRepository(data) {
 
   const openIssues = issues.filter((issue) => !issue.pull_request);
   const closedIssues = issues.filter((issue) => issue.state === "closed");
-  const managedRatio = issues.length ? closedIssues.length / issues.length : 0.5;
   const prMerged = pulls.filter((pr) => pr.merged_at).length;
+  const hasIssueOrPrHistory = issues.length > 0 || pulls.length > 0;
+  const managedRatio = issues.length ? closedIssues.length / issues.length : 0.5;
   const prRatio = pulls.length ? prMerged / pulls.length : 0.5;
-  const issueScore = Math.round(Math.min(100, 35 + managedRatio * 35 + prRatio * 30));
-  dimensions.issue_pr_management = { score: issueScore, weight: 15, evidence: { sampled_issues: issues.length, sampled_open_issues: openIssues.length, sampled_closed_issues: closedIssues.length, sampled_pull_requests: pulls.length, merged_pull_requests: prMerged } };
+  const issueScore = hasIssueOrPrHistory
+    ? Math.round(Math.min(100, 35 + managedRatio * 35 + prRatio * 30))
+    : 50;
+  dimensions.issue_pr_management = { score: issueScore, weight: 15, evidence: { sampled_issues: issues.length, sampled_open_issues: openIssues.length, sampled_closed_issues: closedIssues.length, sampled_pull_requests: pulls.length, merged_pull_requests: prMerged, history_available: hasIssueOrPrHistory } };
+  if (!hasIssueOrPrHistory) findings.push({ severity: "info", category: "collaboration", title: "No issue or pull request history to assess", detail: "This repository has no sampled issues or pull requests, so collaboration management is scored as neutral rather than assumed to be healthy or unhealthy." });
 
   const hasManifest = paths.some((p) => ["package.json", "pyproject.toml", "requirements.txt", "go.mod", "cargo.toml", "pom.xml", "build.gradle", "composer.json"].includes(p));
   const hasLockfile = paths.some((p) => /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|poetry\.lock|cargo\.lock|go\.sum|composer\.lock)$/.test(p));
