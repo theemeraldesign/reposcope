@@ -274,6 +274,14 @@ async function handleAnalysisRequest(request, env, cors) {
   if (!Array.isArray(repository) || !repository[0]) return json({ error: "REPOSITORY_NOT_FOUND" }, 404, cors);
   if (!repository[0].installation_id) return json({ error: "GITHUB_INSTALLATION_MISSING" }, 409, cors);
 
+  const staleBefore = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const staleUpdate = await supabaseAdmin(
+    "/rest/v1/analysis_runs?repository_id=eq." + encodeURIComponent(repositoryId) + "&status=in.(queued,running)&created_at=lt." + encodeURIComponent(staleBefore),
+    env,
+    { method: "PATCH", body: JSON.stringify({ status: "failed", error_code: "ANALYSIS_TIMEOUT", completed_at: new Date().toISOString() }) }
+  );
+  if (!staleUpdate.ok) return json({ error: "ANALYSIS_STALE_RUN_CLEANUP_FAILED" }, 502, cors);
+
   const activeLookup = await supabaseAdmin(
     "/rest/v1/analysis_runs?select=id,status&repository_id=eq." + encodeURIComponent(repositoryId) + "&status=in.(queued,running)&order=created_at.desc&limit=1",
     env
