@@ -129,7 +129,7 @@ function App() {
     }
   }
 
-  const sharedMatch = window.location.pathname.match(/^\\/shared\\/([A-Za-z0-9_-]+)$/);
+  const sharedMatch = window.location.pathname.match(/^\/shared\/([A-Za-z0-9_-]+)$/);
   if (sharedMatch) return <SharedReportPage token={sharedMatch[1]} />;
 
   if (!supabase) return <SetupScreen />;
