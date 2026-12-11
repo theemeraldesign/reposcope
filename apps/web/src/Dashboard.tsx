@@ -101,6 +101,29 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
     setNotice(error ? error.message : 'Report deleted.');
     if (!error) setReports(current => current.filter(r => r.id !== id));
   }
+
+  async function toggleReportShare(report: Report) {
+    setBusy(true); setNotice('');
+    try {
+      const response = await fetch('https://reposcope-api.reposcope.workers.dev/v1/reports/' + report.id + '/share', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: report.visibility !== 'public' }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not update report sharing.');
+      if (result.shared && result.url) {
+        try { await navigator.clipboard.writeText(result.url); setNotice('Share link created and copied. Anyone with the link can view this report.'); }
+        catch { window.prompt('Copy your report link', result.url); setNotice('Share link created. Anyone with the link can view this report.'); }
+        setReports(current => current.map(item => item.id === report.id ? { ...item, visibility: 'public' } : item));
+      } else {
+        setReports(current => current.map(item => item.id === report.id ? { ...item, visibility: 'private' } : item));
+        setNotice('Sharing revoked. The old link no longer works.');
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not update report sharing.');
+    } finally { setBusy(false); }
+  }
   function downloadReport(report: Report) {
     const blob = new Blob([JSON.stringify(report.report_data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
@@ -185,7 +208,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
         </section>}
         {page === 'reports' && <section className="rs-page">
           <PageHeading eyebrow="SAVED INSIGHTS" title="Reports" description="Private, exportable records of your repository health analyses." />
-          {reports.length ? <div className="rs-report-grid">{reports.map(report => <article className="rs-report-card" key={report.id}><div className="rs-report-icon"><FileText size={20}/></div><div className="rs-report-meta"><span>PRIVATE REPORT</span><small>{new Date(report.created_at).toLocaleDateString()}</small></div><h3>{report.title}</h3><p>{repoById[report.repository_id]?.full_name ?? 'Repository'} · Score {report.report_data?.score ?? 'not available'}/100</p><div className="rs-report-actions"><button className="rs-secondary" onClick={() => printReport(report)}><Printer size={15}/> Print / Save PDF</button><button className="rs-secondary" onClick={() => downloadReport(report)}><ArrowDownToLine size={15}/> Export JSON</button><button className="rs-danger-text" onClick={() => deleteReport(report.id)}>Delete</button></div></article>)}</div> : <Empty icon={<FileText/>} title="Your reports will live here" text="Complete an analysis, then create a report to save its score, findings and recommendations in your workspace." action={<button className="rs-secondary" onClick={() => navigate('activity')}>View analysis activity <ArrowRight size={15}/></button>} />}
+          {reports.length ? <div className="rs-report-grid">{reports.map(report => <article className="rs-report-card" key={report.id}><div className="rs-report-icon"><FileText size={20}/></div><div className="rs-report-meta"><span>{report.visibility === 'public' ? 'LINK ACCESS ENABLED' : 'PRIVATE REPORT'}</span><small>{new Date(report.created_at).toLocaleDateString()}</small></div><h3>{report.title}</h3><p>{repoById[report.repository_id]?.full_name ?? 'Repository'} · Score {report.report_data?.score ?? 'not available'}/100</p><div className="rs-report-actions"><button className="rs-secondary" onClick={() => printReport(report)}><Printer size={15}/> Print / Save PDF</button><button className="rs-secondary" onClick={() => downloadReport(report)}><ArrowDownToLine size={15}/> Export JSON</button><button className="rs-secondary" onClick={() => toggleReportShare(report)} disabled={busy}>{report.visibility === "public" ? <><LockKeyhole size={15}/> Revoke link</> : <><ExternalLink size={15}/> Create share link</>}</button><button className="rs-danger-text" onClick={() => deleteReport(report.id)}>Delete</button></div></article>)}</div> : <Empty icon={<FileText/>} title="Your reports will live here" text="Complete an analysis, then create a report to save its score, findings and recommendations in your workspace." action={<button className="rs-secondary" onClick={() => navigate('activity')}>View analysis activity <ArrowRight size={15}/></button>} />}
         </section>}
         {page === 'settings' && <section className="rs-page">
           <PageHeading eyebrow="WORKSPACE PREFERENCES" title="Settings" description="Manage your profile, GitHub connection and account access." />
