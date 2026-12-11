@@ -106,7 +106,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
 
   return <div className="rs-shell">
     <aside className={mobileOpen ? 'rs-sidebar open' : 'rs-sidebar'}>
-      <a className="rs-brand" href="/" aria-label="RepoScope home"><img src={logo} alt="RepoScope" /></a>
+      <a className="rs-brand rs-brand-lockup" href="/" aria-label="RepoScope home"><img src={logo} alt=""/><span className="rs-wordmark">RepoScope</span></a>
       <div className="rs-workspace-label">WORKSPACE</div>
       <nav className="rs-nav">
         <NavItem active={page === 'overview'} icon={<LayoutDashboard />} label="Overview" onClick={() => navigate('overview')} />
