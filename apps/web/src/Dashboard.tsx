@@ -4,7 +4,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import {
   Activity, ArrowDownToLine, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight,
   CircleHelp, Clock3, ExternalLink, FileText, Filter, GitBranch, Github, LockKeyhole,
-  LayoutDashboard, LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Star, X, Zap
+  LayoutDashboard, LogOut, Menu, Plus, Printer, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Star, X, Zap
 } from 'lucide-react';
 
 type Repo = { id: string; full_name: string; description: string | null; visibility: 'public' | 'private'; updated_at: string; default_branch?: string | null; is_archived?: boolean; last_synced_at?: string | null };
@@ -106,6 +106,39 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
     const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
     anchor.href = url; anchor.download = report.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.json'; anchor.click(); URL.revokeObjectURL(url);
   }
+
+  function printReport(report: Report) {
+    const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
+    const data = report.report_data || {};
+    const dimensions = Object.entries(data.score_breakdown || {}) as [string, any][];
+    const findings = Array.isArray(data.findings) ? data.findings : [];
+    const dimensionRows = dimensions.map(([key, item]) => `<tr><td>${escapeHtml(key.replace(/_/g, ' '))}</td><td>${item?.score == null ? 'Not assessed' : escapeHtml(item.score + '/100')}</td><td>${escapeHtml(item?.status || 'available')}</td><td>${escapeHtml(JSON.stringify(item?.evidence || {}))}</td></tr>`).join('');
+    const findingRows = findings.length ? findings.map((item: any) => `<article class="finding"><span class="severity">${escapeHtml(item.severity || 'info')}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.detail)}</p></article>`).join('') : '<p>No findings recorded for this analysis.</p>';
+    const win = window.open('', '_blank');
+    if (!win) { setNotice('Allow pop-ups to open the printable report.'); return; }
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(report.title)}</title><style>
+      *{box-sizing:border-box}body{font:15px/1.6 Arial,sans-serif;color:#18342a;margin:0;padding:40px;background:#f5f8f6}
+      main{max-width:900px;margin:auto;background:white;padding:44px;border:1px solid #e0e9e3;border-radius:18px}
+      header{display:flex;justify-content:space-between;gap:20px;align-items:center;border-bottom:1px solid #e5ece7;padding-bottom:22px}
+      .brand{font-weight:800;color:#16734e;letter-spacing:.02em}.meta{color:#65776d;font-size:12px}
+      h1{font-size:30px;line-height:1.2;margin:30px 0 8px}.score{font-size:44px;font-weight:800;color:#16734e;margin:18px 0}
+      h2{font-size:18px;margin:32px 0 12px}.summary{color:#5d7065}
+      table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e7eee9;vertical-align:top}th{background:#f3f7f4}
+      td:last-child{max-width:360px;overflow-wrap:anywhere}.finding{padding:14px 0;border-bottom:1px solid #e7eee9}.finding h3{margin:5px 0;font-size:15px}.finding p{margin:0;color:#5d7065}
+      .severity{font-size:10px;text-transform:uppercase;font-weight:700;color:#16734e}.actions{margin:0 0 24px;text-align:right}
+      button{border:0;background:#16734e;color:white;border-radius:8px;padding:10px 16px;font-weight:700}
+      @media print{body{background:white;padding:0}main{border:0;padding:0;max-width:none}.actions{display:none}tr,.finding{break-inside:avoid}}
+      </style></head><body><main><div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div>
+      <header><div class="brand">RepoScope</div><div class="meta">PRIVATE REPOSITORY REPORT<br>Generated ${escapeHtml(new Date(report.created_at).toLocaleString())}</div></header>
+      <h1>${escapeHtml(report.title)}</h1><p class="summary">Repository health assessment based on available GitHub evidence.</p>
+      <div class="score">${data.score == null ? 'Score unavailable' : escapeHtml(Math.round(Number(data.score)) + ' / 100')}</div>
+      <h2>Assessment dimensions</h2><table><thead><tr><th>Dimension</th><th>Score</th><th>Evidence status</th><th>Evidence</th></tr></thead><tbody>${dimensionRows || '<tr><td colspan="4">No score breakdown recorded.</td></tr>'}</tbody></table>
+      <h2>Findings and recommendations</h2>${findingRows}
+      <p class="meta">RepoScope scores are heuristic indicators. They are not a security certification or a measure of developer skill.</p>
+      </main></body></html>`);
+    win.document.close();
+    win.focus();
+  }
   const pageTitles: Record<Page, string> = { overview: 'Overview', repositories: 'Repositories', activity: 'Activity', reports: 'Reports', settings: 'Settings', help: 'Help centre' };
 
   return <div className={sidebarCollapsed ? "rs-shell sidebar-collapsed" : "rs-shell"}>
@@ -152,7 +185,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
         </section>}
         {page === 'reports' && <section className="rs-page">
           <PageHeading eyebrow="SAVED INSIGHTS" title="Reports" description="Private, exportable records of your repository health analyses." />
-          {reports.length ? <div className="rs-report-grid">{reports.map(report => <article className="rs-report-card" key={report.id}><div className="rs-report-icon"><FileText size={20}/></div><div className="rs-report-meta"><span>PRIVATE REPORT</span><small>{new Date(report.created_at).toLocaleDateString()}</small></div><h3>{report.title}</h3><p>{repoById[report.repository_id]?.full_name ?? 'Repository'} · Score {report.report_data?.score ?? 'not available'}/100</p><div className="rs-report-actions"><button className="rs-secondary" onClick={() => downloadReport(report)}><ArrowDownToLine size={15}/> Export JSON</button><button className="rs-danger-text" onClick={() => deleteReport(report.id)}>Delete</button></div></article>)}</div> : <Empty icon={<FileText/>} title="Your reports will live here" text="Complete an analysis, then create a report to save its score, findings and recommendations in your workspace." action={<button className="rs-secondary" onClick={() => navigate('activity')}>View analysis activity <ArrowRight size={15}/></button>} />}
+          {reports.length ? <div className="rs-report-grid">{reports.map(report => <article className="rs-report-card" key={report.id}><div className="rs-report-icon"><FileText size={20}/></div><div className="rs-report-meta"><span>PRIVATE REPORT</span><small>{new Date(report.created_at).toLocaleDateString()}</small></div><h3>{report.title}</h3><p>{repoById[report.repository_id]?.full_name ?? 'Repository'} · Score {report.report_data?.score ?? 'not available'}/100</p><div className="rs-report-actions"><button className="rs-secondary" onClick={() => printReport(report)}><Printer size={15}/> Print / Save PDF</button><button className="rs-secondary" onClick={() => downloadReport(report)}><ArrowDownToLine size={15}/> Export JSON</button><button className="rs-danger-text" onClick={() => deleteReport(report.id)}>Delete</button></div></article>)}</div> : <Empty icon={<FileText/>} title="Your reports will live here" text="Complete an analysis, then create a report to save its score, findings and recommendations in your workspace." action={<button className="rs-secondary" onClick={() => navigate('activity')}>View analysis activity <ArrowRight size={15}/></button>} />}
         </section>}
         {page === 'settings' && <section className="rs-page">
           <PageHeading eyebrow="WORKSPACE PREFERENCES" title="Settings" description="Manage your profile, GitHub connection and account access." />
