@@ -83,7 +83,6 @@ function App() {
       setAnalysisNotice('Analysis queued. RepoScope is collecting repository evidence.');
     } catch (error) {
       setAnalysisNotice(error instanceof Error ? error.message : 'Analysis request failed.');
-    } finally {
     }
   }
 
