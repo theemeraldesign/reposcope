@@ -236,7 +236,8 @@ async function handleSetup(request, env, cors) {
     }
   }
 
-  const destination = env.APP_ORIGIN && env.APP_ORIGIN !== "*" ? new URL("/?github=connected", env.APP_ORIGIN).toString() : null;
+  const appOrigin = env.APP_ORIGIN && env.APP_ORIGIN !== "*" ? env.APP_ORIGIN : "https://reposcope-cvr.pages.dev";
+  const destination = new URL("/?github=connected", appOrigin).toString();
   return destination
     ? Response.redirect(destination, 302)
     : json({ connected: true, account: accountLogin, repositoriesSynced: repositoryRows.length }, 200, cors);
