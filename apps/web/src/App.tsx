@@ -15,6 +15,7 @@ function App() {
   const [password, setPassword] = useState('');
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [authError, setAuthError] = useState('');
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [repos, setRepos] = useState<Repo[]>([]);
   const [analysisByRepo, setAnalysisByRepo] = useState<Record<string, { status: string; score: number | null }>>({});
   const [analysisBusy, setAnalysisBusy] = useState<string | null>(null);
@@ -53,6 +54,20 @@ function App() {
   }, [session, repos]);
 
   const filteredRepos = useMemo(() => repos.filter((repo) => repo.full_name.toLowerCase().includes(query.toLowerCase())), [repos, query]);
+
+  async function signInWithGoogle() {
+    if (!supabase) return;
+    setAuthError('');
+    setGoogleBusy(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) {
+      setAuthError(error.message);
+      setGoogleBusy(false);
+    }
+  }
 
   async function authenticate(event: React.FormEvent) {
     event.preventDefault();
@@ -157,7 +172,7 @@ function SetupScreen() {
   return <div className="auth-page"><div className="auth-card"><span className="brand-mark">R</span><h1>Configure RepoScope</h1><p>Add the Supabase project URL and publishable key to the web app environment before starting the frontend.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div></div>;
 }
 function AuthScreen(props: { email: string; password: string; setEmail: (v: string) => void; setPassword: (v: string) => void; mode: 'signin' | 'signup'; setMode: (v: 'signin' | 'signup') => void; error: string; onSubmit: (e: React.FormEvent) => void }) {
-  return <div className="auth-page"><div className="auth-card"><div className="brand auth-brand"><span className="brand-mark">R</span><span>reposcope</span></div><div className="eyebrow">YOUR ENGINEERING WORKSPACE</div><h1>{props.mode === 'signin' ? 'Welcome back.' : 'Create your account.'}</h1><p>Sign in to understand the health and momentum of your repositories.</p><form onSubmit={props.onSubmit}><label>Email address<input type="email" required autoComplete="email" value={props.email} onChange={(e) => props.setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input type="password" minLength={8} required autoComplete={props.mode === 'signin' ? 'current-password' : 'new-password'} value={props.password} onChange={(e) => props.setPassword(e.target.value)} placeholder="At least 8 characters"/></label>{props.error && <div className="auth-error">{props.error}</div>}<button className="primary-button full-button" type="submit">{props.mode === 'signin' ? 'Sign in' : 'Create account'} <ArrowUpRight size={16}/></button></form><div className="auth-switch">{props.mode === 'signin' ? 'New to RepoScope?' : 'Already have an account?'} <button onClick={() => props.setMode(props.mode === 'signin' ? 'signup' : 'signin')}>{props.mode === 'signin' ? 'Create an account' : 'Sign in'}</button></div><div className="secure-note"><LockKeyhole size={13}/> Your repositories stay private by default.</div></div></div>;
+  return <div className="auth-page"><div className="auth-card"><div className="brand auth-brand"><span className="brand-mark">R</span><span>reposcope</span></div><div className="eyebrow">YOUR ENGINEERING WORKSPACE</div><h1>{props.mode === 'signin' ? 'Welcome back.' : 'Create your account.'}</h1><p>Sign in to understand the health and momentum of your repositories.</p><form onSubmit={props.onSubmit}><label>Email address<input type="email" required autoComplete="email" value={props.email} onChange={(e) => props.setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input type="password" minLength={8} required autoComplete={props.mode === 'signin' ? 'current-password' : 'new-password'} value={props.password} onChange={(e) => props.setPassword(e.target.value)} placeholder="At least 8 characters"/></label>{props.error && <div className="auth-error">{props.error}</div>}<button className="primary-button full-button" type="submit">{props.mode === 'signin' ? 'Sign in' : 'Create account'} <ArrowUpRight size={16}/></button></form><div className="auth-divider"><span>OR CONTINUE WITH</span></div><button className="google-button" type="button" onClick={signInWithGoogle} disabled={googleBusy}><span className="google-g">G</span>{googleBusy ? "Connecting to Google…" : "Continue with Google"}</button><div className="auth-switch">{props.mode === 'signin' ? 'New to RepoScope?' : 'Already have an account?'} <button onClick={() => props.setMode(props.mode === 'signin' ? 'signup' : 'signin')}>{props.mode === 'signin' ? 'Create an account' : 'Sign in'}</button></div><div className="secure-note"><LockKeyhole size={13}/> Your repositories stay private by default.</div></div></div>;
 }
 
 export default App;
