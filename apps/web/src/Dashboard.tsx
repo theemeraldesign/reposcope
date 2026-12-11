@@ -11,6 +11,8 @@ type Repo = { id: string; full_name: string; description: string | null; visibil
 type Run = { id: string; repository_id: string; status: string; score: number | null; findings: any[]; score_breakdown: Record<string, any>; error_code: string | null; created_at: string; completed_at: string | null };
 type Report = { id: string; repository_id: string; analysis_run_id: string | null; title: string; visibility: 'private' | 'public'; report_data: Record<string, any>; created_at: string };
 type Page = 'overview' | 'repositories' | 'activity' | 'reports' | 'settings' | 'help';
+const pagePaths: Record<Page, string> = { overview: '/', repositories: '/repos', activity: '/activities', reports: '/reports', settings: '/settings', help: '/help' };
+function pageFromPath(path: string): Page { return (Object.entries(pagePaths).find(([, route]) => route === path)?.[0] as Page) || 'overview'; }
 
 const logo = 'https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png';
 
@@ -18,7 +20,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
   supabase: SupabaseClient; session: Session; repos: Repo[]; runAnalysis: (id: string) => Promise<void>;
   connectGithub: () => Promise<void>; githubBusy: boolean; githubConnected: boolean; githubError: string; analysisNotice: string;
 }) {
-  const [page, setPage] = useState<Page>('overview');
+  const [page, setPage] = useState<Page>(() => pageFromPath(window.location.pathname));
   const [runs, setRuns] = useState<Run[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
   const [snapshots, setSnapshots] = useState<Record<string, any>>({});
@@ -52,6 +54,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
   }, [supabase, session.user.id]);
 
   useEffect(() => { void loadWorkspace(); }, [loadWorkspace]);
+  useEffect(() => { const syncRoute = () => setPage(pageFromPath(window.location.pathname)); window.addEventListener('popstate', syncRoute); return () => window.removeEventListener('popstate', syncRoute); }, []);
   useEffect(() => {
     const timer = window.setInterval(() => {
       supabase.from('analysis_runs').select('id,repository_id,status,score,findings,score_breakdown,error_code,created_at,completed_at').order('created_at', { ascending: false }).limit(150)
@@ -72,7 +75,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
   const filteredRepos = repos.filter(r => r.full_name.toLowerCase().includes(query.toLowerCase()));
   const filteredRuns = runs.filter(r => (statusFilter === 'all' || r.status === statusFilter) && (repoById[r.repository_id]?.full_name ?? '').toLowerCase().includes(query.toLowerCase()));
 
-  function navigate(next: Page) { setPage(next); setMobileOpen(false); setQuery(''); setNotice(''); }
+  function navigate(next: Page) { if (window.location.pathname !== pagePaths[next]) window.history.pushState({}, '', pagePaths[next]); setPage(next); setMobileOpen(false); setQuery(''); setNotice(''); window.scrollTo({ top: 0, behavior: 'auto' }); }
   async function saveProfile(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setNotice('');
     const { error } = await supabase.from('profiles').upsert({ id: session.user.id, display_name: profile.display_name.trim() || null, avatar_url: profile.avatar_url.trim() || null, updated_at: new Date().toISOString() });
@@ -90,7 +93,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
     });
     setBusy(false);
     if (error) setNotice('Could not create report: ' + error.message);
-    else { setNotice('Report created and saved privately.'); await loadWorkspace(); setPage('reports'); }
+    else { setNotice('Report created and saved privately.'); await loadWorkspace(); navigate('reports'); }
   }
   async function deleteReport(id: string) {
     if (!window.confirm('Delete this report permanently?')) return;
