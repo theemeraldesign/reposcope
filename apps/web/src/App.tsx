@@ -132,6 +132,7 @@ function App() {
 
   if (!supabase) return <SetupScreen />;
   if (loading) return <div className="loading-screen"><span className="brand-mark">R</span><p>Preparing your workspace…</p></div>;
+  if (['/privacy', '/terms', '/security', '/cookies'].includes(window.location.pathname)) return <LegalPage />;
   if (!session && window.location.pathname !== '/login') return <LandingPage />;
   if (!session) return <AuthScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} mode={authMode} setMode={setAuthMode} error={authError} onSubmit={authenticate} googleBusy={googleBusy} onGoogleSignIn={signInWithGoogle} />;
 
@@ -151,7 +152,7 @@ function App() {
 function LandingPage() {
   return <div className="landing-page">
     <header className="landing-nav">
-      <a className="landing-brand" href="/"><span className="brand-mark">R</span><span>reposcope</span></a>
+      <a className="landing-brand" href="/"><img src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt="RepoScope" /></a>
       <nav><a href="#features">Features</a><a href="#workflow">How it works</a><a href="#security">Security</a></nav>
       <div className="landing-nav-actions"><a className="landing-signin" href="/login">Sign in</a><a className="landing-cta" href="/login">Get started <ArrowUpRight size={15}/></a></div>
     </header>
@@ -192,6 +193,40 @@ function LandingPage() {
   </div>;
 }
 
+
+function LegalPage() {
+  const path = window.location.pathname;
+  const pages: Record<string, { title: string; intro: string; sections: { title: string; body: string }[] }> = {
+    '/privacy': { title: 'Privacy policy', intro: 'This page explains how RepoScope handles account, repository and usage data. Last updated 11 December 2026.', sections: [
+      { title: 'Information we process', body: 'RepoScope processes your account email and profile details, GitHub account and installation identifiers, repository metadata, sampled repository signals, analysis results and reports you create. We use this information to provide the workspace and its analysis features.' },
+      { title: 'Repository access', body: 'When you install the RepoScope GitHub App, GitHub grants access according to the permissions shown during installation. RepoScope uses this access to read repository information needed for analysis. Review the permissions on GitHub before approving an installation.' },
+      { title: 'Storage and security', body: 'Account and application data are stored in the connected Supabase project. Server-side integration credentials are kept in Cloudflare Worker secrets and are not shipped to the browser. No online service is risk-free, so do not connect repositories you are not authorised to share with the service.' },
+      { title: 'Sharing and retention', body: 'Reports are private by default. RepoScope does not publish your repository data as a public report unless a public sharing feature is explicitly enabled. Data is retained while needed to provide your account and workspace. Contact support to request account or data deletion.' },
+      { title: 'Your choices', body: 'You control which repositories you grant to the GitHub App. You can change the installation access from GitHub settings. For privacy questions or data requests, email support@getreposcope.cc.cd.' }
+    ]},
+    '/terms': { title: 'Terms of service', intro: 'These terms govern your use of RepoScope. Last updated 11 December 2026.', sections: [
+      { title: 'Use of the service', body: 'Use RepoScope only for repositories and data you own or are authorised to access. You are responsible for your account, your GitHub permissions and activity performed through your account.' },
+      { title: 'Analysis limitations', body: 'RepoScope provides automated assessments based on sampled repository evidence and heuristic scoring. Scores and findings are informational, may be incomplete and are not a substitute for professional security, legal or engineering review.' },
+      { title: 'Acceptable use', body: 'Do not attempt to disrupt the service, bypass access controls, access another user’s data, or use RepoScope in violation of applicable law or third-party rights.' },
+      { title: 'Availability and changes', body: 'Features may change as the product develops. We aim to keep the service reliable but do not promise uninterrupted availability. We may update these terms as the product evolves.' },
+      { title: 'Contact', body: 'Questions about these terms should be sent to support@getreposcope.cc.cd.' }
+    ]},
+    '/security': { title: 'Security', intro: 'How RepoScope approaches repository access and application security. Last updated 11 December 2026.', sections: [
+      { title: 'GitHub App permissions', body: 'RepoScope connects through a GitHub App. The installation screen shows the requested permissions and repository scope. You choose which repositories to grant and can revoke access from GitHub at any time.' },
+      { title: 'Credential handling', body: 'GitHub App private keys, webhook secrets and Supabase service credentials belong in server-side Cloudflare Worker secrets. They must never be committed to source control or exposed through frontend environment variables.' },
+      { title: 'Data isolation', body: 'User-owned records are protected by Supabase Row Level Security policies. Reports are private by default. The application should only expose records belonging to the authenticated account.' },
+      { title: 'Report a vulnerability', body: 'Please report suspected security issues privately to support@getreposcope.cc.cd. Include reproduction steps and avoid publishing exploit details before the team has had a chance to investigate.' }
+    ]},
+    '/cookies': { title: 'Cookie policy', intro: 'A summary of browser storage used by RepoScope. Last updated 11 December 2026.', sections: [
+      { title: 'Essential session storage', body: 'RepoScope uses Supabase authentication session storage to keep you signed in and protect authenticated requests. This storage is required for account and workspace functionality.' },
+      { title: 'No advertising cookies', body: 'The current application does not use advertising cookies or third-party behavioural advertising trackers.' },
+      { title: 'Managing storage', body: 'You can sign out to end your active session. Clearing site data in your browser also removes locally stored session information and requires you to sign in again.' }
+    ]}
+  };
+  const page = pages[path] ?? pages['/privacy'];
+  return <main className="rs-legal-page"><header><a href="/" className="rs-legal-brand"><img src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt="RepoScope"/></a><a href="/login">Sign in <ArrowUpRight size={14}/></a></header><article><a href="/" className="rs-back-link">← Back to RepoScope</a><span className="rs-eyebrow">REPOSCOPE POLICIES</span><h1>{page.title}</h1><p className="rs-legal-intro">{page.intro}</p>{page.sections.map(section => <section key={section.title}><h2>{section.title}</h2><p>{section.body}</p></section>)}<div className="rs-legal-contact">Questions? <a href="mailto:support@getreposcope.cc.cd">support@getreposcope.cc.cd</a></div></article><footer>© {new Date().getFullYear()} RepoScope · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/security">Security</a> · <a href="/cookies">Cookies</a></footer></main>;
+}
+
 function Metric({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: string; note: string }) {
   return <div className="metric-card"><div className="metric-top"><span className="metric-icon">{icon}</span><span>{label}</span></div><strong>{value}</strong><p>{note}</p></div>;
 }
@@ -199,7 +234,7 @@ function SetupScreen() {
   return <div className="auth-page"><div className="auth-card"><span className="brand-mark">R</span><h1>Configure RepoScope</h1><p>Add the Supabase project URL and publishable key to the web app environment before starting the frontend.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div></div>;
 }
 function AuthScreen(props: { email: string; password: string; setEmail: (v: string) => void; setPassword: (v: string) => void; mode: 'signin' | 'signup'; setMode: (v: 'signin' | 'signup') => void; error: string; onSubmit: (e: React.FormEvent) => void; googleBusy: boolean; onGoogleSignIn: () => void }) {
-  return <div className="auth-page"><div className="auth-card"><div className="brand auth-brand"><span className="brand-mark">R</span><span>reposcope</span></div><div className="eyebrow">YOUR ENGINEERING WORKSPACE</div><h1>{props.mode === 'signin' ? 'Welcome back.' : 'Create your account.'}</h1><p>Sign in to understand the health and momentum of your repositories.</p><form onSubmit={props.onSubmit}><label>Email address<input type="email" required autoComplete="email" value={props.email} onChange={(e) => props.setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input type="password" minLength={8} required autoComplete={props.mode === 'signin' ? 'current-password' : 'new-password'} value={props.password} onChange={(e) => props.setPassword(e.target.value)} placeholder="At least 8 characters"/></label>{props.error && <div className="auth-error">{props.error}</div>}<button className="primary-button full-button" type="submit">{props.mode === 'signin' ? 'Sign in' : 'Create account'} <ArrowUpRight size={16}/></button></form><div className="auth-divider"><span>OR CONTINUE WITH</span></div><button className="google-button" type="button" onClick={props.onGoogleSignIn} disabled={props.googleBusy}><span className="google-g">G</span>{props.googleBusy ? "Connecting to Google…" : "Continue with Google"}</button><div className="auth-switch">{props.mode === 'signin' ? 'New to RepoScope?' : 'Already have an account?'} <button onClick={() => props.setMode(props.mode === 'signin' ? 'signup' : 'signin')}>{props.mode === 'signin' ? 'Create an account' : 'Sign in'}</button></div><div className="secure-note"><LockKeyhole size={13}/> Your repositories stay private by default.</div></div></div>;
+  return <div className="auth-page"><div className="auth-card"><div className="brand auth-brand"><img className="auth-logo" src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt="RepoScope" /></div><div className="eyebrow">YOUR ENGINEERING WORKSPACE</div><h1>{props.mode === 'signin' ? 'Welcome back.' : 'Create your account.'}</h1><p>Sign in to understand the health and momentum of your repositories.</p><form onSubmit={props.onSubmit}><label>Email address<input type="email" required autoComplete="email" value={props.email} onChange={(e) => props.setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input type="password" minLength={8} required autoComplete={props.mode === 'signin' ? 'current-password' : 'new-password'} value={props.password} onChange={(e) => props.setPassword(e.target.value)} placeholder="At least 8 characters"/></label>{props.error && <div className="auth-error">{props.error}</div>}<button className="primary-button full-button" type="submit">{props.mode === 'signin' ? 'Sign in' : 'Create account'} <ArrowUpRight size={16}/></button></form><div className="auth-divider"><span>OR CONTINUE WITH</span></div><button className="google-button" type="button" onClick={props.onGoogleSignIn} disabled={props.googleBusy}><span className="google-g">G</span>{props.googleBusy ? "Connecting to Google…" : "Continue with Google"}</button><div className="auth-switch">{props.mode === 'signin' ? 'New to RepoScope?' : 'Already have an account?'} <button onClick={() => props.setMode(props.mode === 'signin' ? 'signup' : 'signin')}>{props.mode === 'signin' ? 'Create an account' : 'Sign in'}</button></div><div className="secure-note"><LockKeyhole size={13}/> Your repositories stay private by default.</div></div></div>;
 }
 
 export default App;
