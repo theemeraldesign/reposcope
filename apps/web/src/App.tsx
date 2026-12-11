@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, ArrowUpRight, ArrowRight, Bell, BookOpen, ChevronRight, CircleHelp, GitBranch, Github, LayoutDashboard, LockKeyhole, Plus, Search, Settings2, ShieldCheck, Sparkles, Star, Menu, X, CheckCircle2, Code2, GitPullRequest, Shield, Zap } from 'lucide-react';
 import { createClient, type Session } from '@supabase/supabase-js';
+import Dashboard from './Dashboard';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -44,7 +45,7 @@ function App() {
 
   useEffect(() => {
     if (!supabase || !session?.user) { setRepos([]); return; }
-    supabase.from('repositories').select('id,full_name,description,visibility,updated_at').order('updated_at', { ascending: false })
+    supabase.from('repositories').select('id,full_name,description,visibility,updated_at,default_branch,is_archived,last_synced_at').order('updated_at', { ascending: false })
       .then(({ data }) => setRepos((data ?? []) as Repo[]));
   }, [session]);
 
@@ -134,47 +135,17 @@ function App() {
   if (!session && window.location.pathname !== '/login') return <LandingPage />;
   if (!session) return <AuthScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} mode={authMode} setMode={setAuthMode} error={authError} onSubmit={authenticate} googleBusy={googleBusy} onGoogleSignIn={signInWithGoogle} />;
 
-  const initials = (session.user.email ?? 'U').slice(0, 1).toUpperCase();
-  return <div className="app-shell">
-    <aside className={mobileOpen ? 'sidebar open' : 'sidebar'}>
-      <div className="brand"><span className="brand-mark">R</span><span>reposcope</span><button className="icon-button mobile-close" onClick={() => setMobileOpen(false)}><X size={18}/></button></div>
-      <div className="workspace-label">WORKSPACE</div>
-      <nav>
-        <a className="nav-item active"><LayoutDashboard size={17}/> Overview</a>
-        <a className="nav-item"><GitBranch size={17}/> Repositories <span className="nav-count">{repos.length}</span></a>
-        <a className="nav-item"><Activity size={17}/> Activity</a>
-        <a className="nav-item"><BookOpen size={17}/> Reports</a>
-      </nav>
-      <div className="sidebar-bottom">
-        <a className="nav-item"><Settings2 size={17}/> Settings</a>
-        <a className="nav-item"><CircleHelp size={17}/> Help centre</a>
-        <div className="profile-chip"><span className="avatar">{initials}</span><span className="profile-email">{session.user.email}</span><button className="icon-button" title="Sign out" onClick={() => supabase.auth.signOut()}><ArrowUpRight size={16}/></button></div>
-      </div>
-    </aside>
-    {mobileOpen && <button className="scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
-    <main className="main-area">
-      <header className="topbar"><button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/> Overview</div><div className="top-actions"><span className="status-dot"/> All systems operational <button className="icon-button"><Bell size={18}/></button></div></header>
-      <div className="content">
-        <section className="welcome-row"><div><div className="eyebrow">REPOSITORY INTELLIGENCE</div><h1>Your codebase, in focus.</h1><p className="subheading">A clear picture of what is happening across your repositories.</p></div><button className="primary-button" onClick={connectGithub} disabled={githubBusy}><Plus size={17}/> {githubBusy ? "Opening GitHub…" : "Connect GitHub"}</button></section>
-        {githubConnected && <div className="github-success" role="status"><CheckCircle2 size={17}/> GitHub installation connected. Syncing your repositories…</div>}
-        {githubError && <div className="auth-error" role="alert">{githubError}</div>}
-        {analysisNotice && <div className="auth-error" role="status">{analysisNotice}</div>}
-        <section className="metric-grid">
-          <Metric icon={<GitBranch size={18}/>} label="Repositories" value={String(repos.length)} note="Connected to your workspace"/>
-          <Metric icon={<Activity size={18}/>} label="Analyses completed" value="—" note="No analysis runs yet"/>
-          <Metric icon={<Star size={18}/>} label="Stars tracked" value="—" note="Waiting for repository data"/>
-          <Metric icon={<ShieldCheck size={18}/>} label="Health overview" value="Pending" note="Your first analysis is next"/>
-        </section>
-        <section className="panel repo-panel"><div className="panel-heading"><div><h2>Your repositories</h2><p>Monitor public and private projects in one place.</p></div><div className="repo-tools"><div className="search-field"><Search size={16}/><input placeholder="Find a repository" value={query} onChange={(e) => setQuery(e.target.value)}/></div><button className="secondary-button" onClick={connectGithub} disabled={githubBusy}><Plus size={15}/> Add repository</button></div></div>
-          {filteredRepos.length ? <div className="repo-list">{filteredRepos.map((repo) => <article className="repo-row" key={repo.id}><div className="repo-icon"><Github size={18}/></div><div className="repo-info"><strong>{repo.full_name}</strong><p>{repo.description || 'No description provided.'}</p></div><span className={repo.visibility === 'private' ? 'visibility private' : 'visibility'}>{repo.visibility === 'private' ? <LockKeyhole size={12}/> : <Github size={12}/>} {repo.visibility}</span><span className="repo-date">{new Date(repo.updated_at).toLocaleDateString()}</span><div className="repo-analysis">
-            {analysisByRepo[repo.id] && <span className="analysis-status">{analysisByRepo[repo.id].status === 'completed' && analysisByRepo[repo.id].score !== null ? `Score ${Math.round(analysisByRepo[repo.id].score!)}/100` : analysisByRepo[repo.id].status}</span>}
-            <button className="secondary-button" onClick={() => runAnalysis(repo.id)} disabled={analysisBusy === repo.id}>{analysisBusy === repo.id ? 'Analysing…' : 'Analyse'}</button>
-          </div><ChevronRight size={17} className="muted-icon"/></article>)}</div> : <div className="empty-state"><div className="empty-icon"><GitBranch size={22}/></div><h3>{query ? 'No matching repositories' : 'Your workspace is ready'}</h3><p>{query ? 'Try a different repository name.' : 'Connect GitHub to bring your repositories into RepoScope. Your first health report will appear here.'}</p>{!query && <button className="primary-button" onClick={connectGithub} disabled={githubBusy}><Github size={16}/> {githubBusy ? "Opening GitHub…" : "Connect GitHub"}</button>}</div>}
-        </section>
-        <div className="footer-note"><Sparkles size={14}/> Insights are based on repository evidence, with data freshness shown in every report.</div>
-      </div>
-    </main>
-  </div>;
+  return <Dashboard
+    supabase={supabase}
+    session={session}
+    repos={repos}
+    runAnalysis={runAnalysis}
+    connectGithub={connectGithub}
+    githubBusy={githubBusy}
+    githubConnected={githubConnected}
+    githubError={githubError}
+    analysisNotice={analysisNotice}
+  />;
 }
 
 function LandingPage() {
