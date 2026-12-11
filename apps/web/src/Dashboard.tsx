@@ -4,7 +4,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import {
   Activity, ArrowDownToLine, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight,
   CircleHelp, Clock3, ExternalLink, FileText, Filter, GitBranch, Github, LockKeyhole,
-  LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Star, X, Zap
+  LayoutDashboard, LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Star, X, Zap
 } from 'lucide-react';
 
 type Repo = { id: string; full_name: string; description: string | null; visibility: 'public' | 'private'; updated_at: string; default_branch?: string | null; is_archived?: boolean; last_synced_at?: string | null };
