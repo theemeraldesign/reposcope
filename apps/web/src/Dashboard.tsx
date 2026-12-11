@@ -27,6 +27,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [profile, setProfile] = useState({ display_name: '', avatar_url: '' });
   const [installations, setInstallations] = useState<any[]>([]);
 
@@ -104,7 +105,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
   }
   const pageTitles: Record<Page, string> = { overview: 'Overview', repositories: 'Repositories', activity: 'Activity', reports: 'Reports', settings: 'Settings', help: 'Help centre' };
 
-  return <div className="rs-shell">
+  return <div className={sidebarCollapsed ? "rs-shell sidebar-collapsed" : "rs-shell"}>
     <aside className={mobileOpen ? 'rs-sidebar open' : 'rs-sidebar'}>
       <a className="rs-brand rs-brand-lockup" href="/" aria-label="RepoScope home"><img src={logo} alt=""/><span className="rs-wordmark">RepoScope</span></a>
       <div className="rs-workspace-label">WORKSPACE</div>
@@ -129,7 +130,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
       <header className="rs-topbar">
         <a className="rs-topbar-brand rs-brand-lockup" href="/" aria-label="RepoScope home"><img src={logo} alt=""/><span className="rs-wordmark">RepoScope</span></a>
         <div className="rs-breadcrumb"><span>Workspace</span><ChevronRight size={14}/><strong>{pageTitles[page]}</strong></div>
-        <button className="rs-icon-button rs-menu-toggle" onClick={() => setMobileOpen(true)} aria-label="Open navigation" title="Open navigation"><Menu size={19}/></button>
+        <button className="rs-icon-button rs-menu-toggle" onClick={() => { if (window.matchMedia("(max-width: 760px)").matches) setMobileOpen(true); else setSidebarCollapsed(value => !value); }} aria-label="Toggle navigation" title="Toggle navigation"><Menu size={19}/></button>
       </header>
       <div className="rs-content">
         {(githubConnected || githubError || analysisNotice || notice) && <div className={githubError || (notice && /could not|error/i.test(notice)) ? 'rs-alert error' : 'rs-alert'} role="status">{githubConnected && <CheckCircle2 size={16}/>}<span>{githubConnected ? 'GitHub connected. Your repositories are ready.' : githubError || analysisNotice || notice}</span><button onClick={() => {setNotice('');}}><X size={15}/></button></div>}
