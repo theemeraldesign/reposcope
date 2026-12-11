@@ -323,6 +323,53 @@ async function handleAnalysisRequest(request, env, cors) {
   return json({ analysisRunId: analysisRun.id, status: "queued" }, 202, cors);
 }
 
+async function sha256Hex(value) {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function handleShareReport(request, env, cors, reportId) {
+  const token = bearer(request);
+  if (!token) return json({ error: "AUTHENTICATION_REQUIRED" }, 401, cors);
+  const user = await getUser(token, env);
+  if (!user) return json({ error: "INVALID_OR_EXPIRED_SESSION" }, 401, cors);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "INVALID_REQUEST_BODY" }, 400, cors); }
+  const lookup = await supabaseAdmin("/rest/v1/reports?select=id&id=eq." + encodeURIComponent(reportId) + "&owner_id=eq." + encodeURIComponent(user.id), env);
+  if (!lookup.ok) return json({ error: "REPORT_LOOKUP_FAILED" }, 502, cors);
+  const rows = await lookup.json().catch(() => []);
+  if (!Array.isArray(rows) || !rows[0]) return json({ error: "REPORT_NOT_FOUND" }, 404, cors);
+
+  if (body.enabled === false) {
+    const revoked = await supabaseAdmin("/rest/v1/reports?id=eq." + encodeURIComponent(reportId) + "&owner_id=eq." + encodeURIComponent(user.id), env, {
+      method: "PATCH", headers: { prefer: "return=minimal" },
+      body: JSON.stringify({ visibility: "private", share_token_hash: null, updated_at: new Date().toISOString() }),
+    });
+    if (!revoked.ok) return json({ error: "REPORT_SHARE_REVOKE_FAILED" }, 502, cors);
+    return json({ shared: false }, 200, cors);
+  }
+
+  const shareToken = base64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const shareHash = await sha256Hex(shareToken);
+  const updated = await supabaseAdmin("/rest/v1/reports?id=eq." + encodeURIComponent(reportId) + "&owner_id=eq." + encodeURIComponent(user.id), env, {
+    method: "PATCH", headers: { prefer: "return=minimal" },
+    body: JSON.stringify({ visibility: "public", share_token_hash: shareHash, updated_at: new Date().toISOString() }),
+  });
+  if (!updated.ok) return json({ error: "REPORT_SHARE_CREATE_FAILED" }, 502, cors);
+  const origin = env.APP_ORIGIN && env.APP_ORIGIN !== "*" ? env.APP_ORIGIN : "https://getreposcope.cc.cd";
+  return json({ shared: true, url: origin + "/shared/" + shareToken }, 200, cors);
+}
+
+async function handleGetSharedReport(token, env, cors) {
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(token || "")) return json({ error: "SHARED_REPORT_NOT_FOUND" }, 404, cors);
+  const shareHash = await sha256Hex(token);
+  const response = await supabaseAdmin("/rest/v1/reports?select=title,report_data,created_at,visibility&share_token_hash=eq." + encodeURIComponent(shareHash) + "&visibility=eq.public&limit=1", env);
+  if (!response.ok) return json({ error: "SHARED_REPORT_LOOKUP_FAILED" }, 502, cors);
+  const rows = await response.json().catch(() => []);
+  if (!Array.isArray(rows) || !rows[0]) return json({ error: "SHARED_REPORT_NOT_FOUND" }, 404, cors);
+  return json({ report: rows[0] }, 200, { ...cors, "cache-control": "no-store" });
+}
+
 async function handleWebhook(request, env, cors) {
   if (!env.GITHUB_WEBHOOK_SECRET || !env.SUPABASE_SERVICE_ROLE_KEY) {
     return json({ error: "WEBHOOK_CONFIGURATION_MISSING" }, 503, cors);
@@ -394,6 +441,10 @@ export default {
     }
 
     if (request.method === "POST" && /^\/v1\/repositories\/[0-9a-f-]+\/analyze$/i.test(url.pathname)) return handleAnalysisRequest(request, env, cors);
+    const shareRoute = url.pathname.match(/^\/v1\/reports\/([0-9a-f-]+)\/share$/i);
+    if (request.method === "POST" && shareRoute) return handleShareReport(request, env, cors, shareRoute[1]);
+    const sharedRoute = url.pathname.match(/^\/v1\/shared-reports\/([A-Za-z0-9_-]+)$/);
+    if (request.method === "GET" && sharedRoute) return handleGetSharedReport(sharedRoute[1], env, cors);
 
     if (request.method === "GET" && url.pathname === "/v1/repositories") {
       const token = bearer(request);
