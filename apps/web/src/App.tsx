@@ -16,7 +16,7 @@ function App() {
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>(window.location.pathname === '/sign' ? 'signup' : 'signin');
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>(['/signup', '/sign'].includes(window.location.pathname) ? 'signup' : 'signin');
   const [authError, setAuthError] = useState('');
   const [googleBusy, setGoogleBusy] = useState(false);
   const [repos, setRepos] = useState<Repo[]>([]);
@@ -70,7 +70,7 @@ function App() {
       if (error) setAuthError(error.message);
       return;
     }
-    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/sign` } });
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/signup` } });
     if (error) { setAuthError(error.message); return; }
     if (data.session) { window.history.replaceState({}, '', '/'); return; }
     setOtpSent(true);
@@ -132,8 +132,9 @@ function App() {
   if (!supabase) return <SetupScreen />;
   if (loading) return <div className="loading-screen"><span className="brand-mark">R</span><p>Preparing your workspace…</p></div>;
   if (['/privacy', '/terms', '/security', '/cookies'].includes(window.location.pathname)) return <LegalPage />;
-  if (!session && !['/login', '/sign'].includes(window.location.pathname)) return <LandingPage />;
-  if (!session) return <AuthScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} otp={otp} setOtp={setOtp} otpSent={otpSent} mode={window.location.pathname === '/sign' ? 'signup' : 'signin'} setMode={(mode) => { setAuthMode(mode); setOtpSent(false); setAuthError(''); window.history.pushState({}, '', mode === 'signup' ? '/sign' : '/login'); }} error={authError} onSubmit={authenticate} onVerify={verifySignupCode} onResend={resendSignupCode} googleBusy={googleBusy} onGoogleSignIn={signInWithGoogle} />
+  if (window.location.pathname === '/sign') window.history.replaceState({}, '', '/signup');
+  if (!session && !['/login', '/signup'].includes(window.location.pathname)) return <LandingPage />;
+  if (!session) return <AuthScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} otp={otp} setOtp={setOtp} otpSent={otpSent} mode={['/signup', '/sign'].includes(window.location.pathname) ? 'signup' : 'signin'} setMode={(mode) => { setAuthMode(mode); setOtpSent(false); setAuthError(''); window.history.pushState({}, '', mode === 'signup' ? '/signup' : '/login'); }} error={authError} onSubmit={authenticate} onVerify={verifySignupCode} onResend={resendSignupCode} googleBusy={googleBusy} onGoogleSignIn={signInWithGoogle} />
 
   return <Dashboard
     supabase={supabase}
@@ -153,7 +154,7 @@ function LandingPage() {
     <header className="landing-nav">
       <a className="landing-brand rs-brand-lockup" href="/"><img src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt="" /><span className="rs-wordmark">RepoScope</span></a>
       <nav><a href="#features">Features</a><a href="#workflow">How it works</a><a href="#security">Security</a></nav>
-      <div className="landing-nav-actions"><a className="landing-signin" href="/login">Sign in</a><a className="landing-cta" href="/sign">Get started <ArrowUpRight size={15}/></a></div>
+      <div className="landing-nav-actions"><a className="landing-signin" href="/login">Sign in</a><a className="landing-cta" href="/signup">Get started <ArrowUpRight size={15}/></a></div>
     </header>
     <main>
       <section className="landing-hero">
@@ -161,7 +162,7 @@ function LandingPage() {
           <div className="landing-kicker"><span/> REPOSITORY INTELLIGENCE FOR BUILDERS</div>
           <h1>Know your codebase.<br/><em>Build with confidence.</em></h1>
           <p>RepoScope turns GitHub activity and repository signals into a clearer view of project health, maintenance risks and engineering progress.</p>
-          <div className="landing-hero-actions"><a className="landing-cta large" href="/sign">Connect your GitHub <ArrowRight size={17}/></a><a className="landing-text-link" href="#features">Explore the platform <ChevronRight size={15}/></a></div>
+          <div className="landing-hero-actions"><a className="landing-cta large" href="/signup">Connect your GitHub <ArrowRight size={17}/></a><a className="landing-text-link" href="#features">Explore the platform <ChevronRight size={15}/></a></div>
           <div className="landing-proof"><span><CheckCircle2 size={15}/> Read-only repository access</span><span><CheckCircle2 size={15}/> Private by default</span></div>
         </div>
         <div className="landing-product-card">
@@ -184,9 +185,9 @@ function LandingPage() {
         </div>
         <p className="landing-disclaimer">RepoScope is actively being developed. Feature availability depends on the current release and connected repository data.</p>
       </section>
-      <section className="landing-workflow" id="workflow"><div><div className="landing-kicker">A SIMPLE WORKFLOW</div><h2>Your repositories.<br/>One clear workspace.</h2><p>Start with your GitHub account. Choose the repositories you want RepoScope to inspect. Review the data and analysis as it becomes available.</p><a className="landing-cta" href="/sign">Start with GitHub <ArrowRight size={16}/></a></div><div className="workflow-steps"><div><span>01</span><section><strong>Connect GitHub</strong><p>Install the RepoScope GitHub App and grant access to selected repositories.</p></section></div><div><span>02</span><section><strong>Sync your projects</strong><p>RepoScope brings authorised repository details into your private workspace.</p></section></div><div><span>03</span><section><strong>Review insights</strong><p>Run an analysis and review findings, scores and recommendations.</p></section></div></div></section>
+      <section className="landing-workflow" id="workflow"><div><div className="landing-kicker">A SIMPLE WORKFLOW</div><h2>Your repositories.<br/>One clear workspace.</h2><p>Start with your GitHub account. Choose the repositories you want RepoScope to inspect. Review the data and analysis as it becomes available.</p><a className="landing-cta" href="/signup">Start with GitHub <ArrowRight size={16}/></a></div><div className="workflow-steps"><div><span>01</span><section><strong>Connect GitHub</strong><p>Install the RepoScope GitHub App and grant access to selected repositories.</p></section></div><div><span>02</span><section><strong>Sync your projects</strong><p>RepoScope brings authorised repository details into your private workspace.</p></section></div><div><span>03</span><section><strong>Review insights</strong><p>Run an analysis and review findings, scores and recommendations.</p></section></div></div></section>
       <section className="landing-security" id="security"><div className="security-icon"><Shield size={25}/></div><div><div className="landing-kicker">YOUR CODE STAYS YOURS</div><h2>Privacy and control come first.</h2><p>RepoScope uses a GitHub App with read-only repository permissions. Private repository data is scoped to your account and is not made public by default.</p></div><a href="https://github.com/theemeraldesign/reposcope/blob/main/docs/SECURITY.md" target="_blank" rel="noreferrer">Read security notes <ArrowUpRight size={15}/></a></section>
-      <section className="landing-final"><div className="landing-kicker">MAKE YOUR NEXT DECISION WITH CONTEXT</div><h2>See the bigger picture<br/>behind your repositories.</h2><a className="landing-cta large" href="/sign">Get started with RepoScope <ArrowRight size={17}/></a></section>
+      <section className="landing-final"><div className="landing-kicker">MAKE YOUR NEXT DECISION WITH CONTEXT</div><h2>See the bigger picture<br/>behind your repositories.</h2><a className="landing-cta large" href="/signup">Get started with RepoScope <ArrowRight size={17}/></a></section>
     </main>
     <footer className="landing-footer"><a className="landing-brand" href="/"><img src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt="RepoScope" /></a><span>Repository intelligence for thoughtful engineering.</span><div><a href="https://github.com/theemeraldesign/reposcope" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/theemeraldesign/reposcope/issues" target="_blank" rel="noreferrer">Support & issues</a><a href="https://github.com/theemeraldesign/reposcope/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/security">Security</a><a href="/cookies">Cookies</a></div><small>© {new Date().getFullYear()} RepoScope. Built by Emerald Designs.</small></footer>
   </div>;
