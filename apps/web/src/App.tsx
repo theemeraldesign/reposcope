@@ -14,6 +14,8 @@ function App() {
   const [loading, setLoading] = useState(Boolean(supabase));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [authError, setAuthError] = useState('');
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -63,11 +65,33 @@ function App() {
     event.preventDefault();
     if (!supabase) return;
     setAuthError('');
-    const result = authMode === 'signin'
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password });
-    if (result.error) setAuthError(result.error.message);
-    else if (authMode === 'signup' && !result.data.session) setAuthError('Check your email to confirm your account, then sign in.');
+    if (authMode === 'signin') {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setAuthError(error.message);
+      return;
+    }
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/sign` } });
+    if (error) { setAuthError(error.message); return; }
+    if (data.session) { window.history.replaceState({}, '', '/'); return; }
+    setOtpSent(true);
+    setOtp('');
+  }
+
+  async function verifySignupCode(event: React.FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setAuthError('');
+    const { error } = await supabase.auth.verifyOtp({ email, token: otp.trim(), type: 'signup' });
+    if (error) setAuthError(error.message);
+    else window.history.replaceState({}, '', '/');
+  }
+
+  async function resendSignupCode() {
+    if (!supabase) return;
+    setAuthError('');
+    const { error } = await supabase.auth.resend({ type: 'signup', email });
+    if (error) setAuthError(error.message);
+    else setAuthError('A new verification code has been sent.');
   }
 
   async function runAnalysis(repositoryId: string) {
@@ -108,8 +132,8 @@ function App() {
   if (!supabase) return <SetupScreen />;
   if (loading) return <div className="loading-screen"><span className="brand-mark">R</span><p>Preparing your workspace…</p></div>;
   if (['/privacy', '/terms', '/security', '/cookies'].includes(window.location.pathname)) return <LegalPage />;
-  if (!session && window.location.pathname !== '/login') return <LandingPage />;
-  if (!session) return <AuthScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} mode={authMode} setMode={setAuthMode} error={authError} onSubmit={authenticate} googleBusy={googleBusy} onGoogleSignIn={signInWithGoogle} />;
+  if (!session && !['/login', '/sign'].includes(window.location.pathname)) return <LandingPage />;
+  if (!session) return <AuthScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} otp={otp} setOtp={setOtp} otpSent={otpSent} mode={window.location.pathname === '/sign' ? 'signup' : 'signin'} setMode={(mode) => { setAuthMode(mode); setOtpSent(false); setAuthError(''); window.history.pushState({}, '', mode === 'signup' ? '/sign' : '/login'); }} error={authError} onSubmit={authenticate} onVerify={verifySignupCode} onResend={resendSignupCode} googleBusy={googleBusy} onGoogleSignIn={signInWithGoogle} />
 
   return <Dashboard
     supabase={supabase}
@@ -129,7 +153,7 @@ function LandingPage() {
     <header className="landing-nav">
       <a className="landing-brand rs-brand-lockup" href="/"><img src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt="" /><span className="rs-wordmark">RepoScope</span></a>
       <nav><a href="#features">Features</a><a href="#workflow">How it works</a><a href="#security">Security</a></nav>
-      <div className="landing-nav-actions"><a className="landing-signin" href="/login">Sign in</a><a className="landing-cta" href="/login">Get started <ArrowUpRight size={15}/></a></div>
+      <div className="landing-nav-actions"><a className="landing-signin" href="/login">Sign in</a><a className="landing-cta" href="/sign">Get started <ArrowUpRight size={15}/></a></div>
     </header>
     <main>
       <section className="landing-hero">
@@ -137,7 +161,7 @@ function LandingPage() {
           <div className="landing-kicker"><span/> REPOSITORY INTELLIGENCE FOR BUILDERS</div>
           <h1>Know your codebase.<br/><em>Build with confidence.</em></h1>
           <p>RepoScope turns GitHub activity and repository signals into a clearer view of project health, maintenance risks and engineering progress.</p>
-          <div className="landing-hero-actions"><a className="landing-cta large" href="/login">Connect your GitHub <ArrowRight size={17}/></a><a className="landing-text-link" href="#features">Explore the platform <ChevronRight size={15}/></a></div>
+          <div className="landing-hero-actions"><a className="landing-cta large" href="/sign">Connect your GitHub <ArrowRight size={17}/></a><a className="landing-text-link" href="#features">Explore the platform <ChevronRight size={15}/></a></div>
           <div className="landing-proof"><span><CheckCircle2 size={15}/> Read-only repository access</span><span><CheckCircle2 size={15}/> Private by default</span></div>
         </div>
         <div className="landing-product-card">
@@ -160,9 +184,9 @@ function LandingPage() {
         </div>
         <p className="landing-disclaimer">RepoScope is actively being developed. Feature availability depends on the current release and connected repository data.</p>
       </section>
-      <section className="landing-workflow" id="workflow"><div><div className="landing-kicker">A SIMPLE WORKFLOW</div><h2>Your repositories.<br/>One clear workspace.</h2><p>Start with your GitHub account. Choose the repositories you want RepoScope to inspect. Review the data and analysis as it becomes available.</p><a className="landing-cta" href="/login">Start with GitHub <ArrowRight size={16}/></a></div><div className="workflow-steps"><div><span>01</span><section><strong>Connect GitHub</strong><p>Install the RepoScope GitHub App and grant access to selected repositories.</p></section></div><div><span>02</span><section><strong>Sync your projects</strong><p>RepoScope brings authorised repository details into your private workspace.</p></section></div><div><span>03</span><section><strong>Review insights</strong><p>Run an analysis and review findings, scores and recommendations.</p></section></div></div></section>
+      <section className="landing-workflow" id="workflow"><div><div className="landing-kicker">A SIMPLE WORKFLOW</div><h2>Your repositories.<br/>One clear workspace.</h2><p>Start with your GitHub account. Choose the repositories you want RepoScope to inspect. Review the data and analysis as it becomes available.</p><a className="landing-cta" href="/sign">Start with GitHub <ArrowRight size={16}/></a></div><div className="workflow-steps"><div><span>01</span><section><strong>Connect GitHub</strong><p>Install the RepoScope GitHub App and grant access to selected repositories.</p></section></div><div><span>02</span><section><strong>Sync your projects</strong><p>RepoScope brings authorised repository details into your private workspace.</p></section></div><div><span>03</span><section><strong>Review insights</strong><p>Run an analysis and review findings, scores and recommendations.</p></section></div></div></section>
       <section className="landing-security" id="security"><div className="security-icon"><Shield size={25}/></div><div><div className="landing-kicker">YOUR CODE STAYS YOURS</div><h2>Privacy and control come first.</h2><p>RepoScope uses a GitHub App with read-only repository permissions. Private repository data is scoped to your account and is not made public by default.</p></div><a href="https://github.com/theemeraldesign/reposcope/blob/main/docs/SECURITY.md" target="_blank" rel="noreferrer">Read security notes <ArrowUpRight size={15}/></a></section>
-      <section className="landing-final"><div className="landing-kicker">MAKE YOUR NEXT DECISION WITH CONTEXT</div><h2>See the bigger picture<br/>behind your repositories.</h2><a className="landing-cta large" href="/login">Get started with RepoScope <ArrowRight size={17}/></a></section>
+      <section className="landing-final"><div className="landing-kicker">MAKE YOUR NEXT DECISION WITH CONTEXT</div><h2>See the bigger picture<br/>behind your repositories.</h2><a className="landing-cta large" href="/sign">Get started with RepoScope <ArrowRight size={17}/></a></section>
     </main>
     <footer className="landing-footer"><a className="landing-brand" href="/"><img src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt="RepoScope" /></a><span>Repository intelligence for thoughtful engineering.</span><div><a href="https://github.com/theemeraldesign/reposcope" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/theemeraldesign/reposcope/issues" target="_blank" rel="noreferrer">Support & issues</a><a href="https://github.com/theemeraldesign/reposcope/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/security">Security</a><a href="/cookies">Cookies</a></div><small>© {new Date().getFullYear()} RepoScope. Built by Emerald Designs.</small></footer>
   </div>;
@@ -205,8 +229,25 @@ function LegalPage() {
 function SetupScreen() {
   return <div className="auth-page"><div className="auth-card"><span className="brand-mark">R</span><h1>Configure RepoScope</h1><p>Add the Supabase project URL and publishable key to the web app environment before starting the frontend.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_PUBLISHABLE_KEY</code></div></div>;
 }
-function AuthScreen(props: { email: string; password: string; setEmail: (v: string) => void; setPassword: (v: string) => void; mode: 'signin' | 'signup'; setMode: (v: 'signin' | 'signup') => void; error: string; onSubmit: (e: React.FormEvent) => void; googleBusy: boolean; onGoogleSignIn: () => void }) {
-  return <div className="auth-page"><div className="auth-card"><div className="brand auth-brand rs-brand-lockup"><img className="auth-logo" src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt=""/><span className="rs-wordmark">RepoScope</span></div><div className="eyebrow">YOUR ENGINEERING WORKSPACE</div><h1>{props.mode === 'signin' ? 'Welcome back.' : 'Create your account.'}</h1><p>Sign in to understand the health and momentum of your repositories.</p><form onSubmit={props.onSubmit}><label>Email address<input type="email" required autoComplete="email" value={props.email} onChange={(e) => props.setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input type="password" minLength={8} required autoComplete={props.mode === 'signin' ? 'current-password' : 'new-password'} value={props.password} onChange={(e) => props.setPassword(e.target.value)} placeholder="At least 8 characters"/></label>{props.error && <div className="auth-error">{props.error}</div>}<button className="primary-button full-button" type="submit">{props.mode === 'signin' ? 'Sign in' : 'Create account'} <ArrowUpRight size={16}/></button></form><div className="auth-divider"><span>OR CONTINUE WITH</span></div><button className="google-button" type="button" onClick={props.onGoogleSignIn} disabled={props.googleBusy}><span className="google-g">G</span>{props.googleBusy ? "Connecting to Google…" : "Continue with Google"}</button><div className="auth-switch">{props.mode === 'signin' ? 'New to RepoScope?' : 'Already have an account?'} <button onClick={() => props.setMode(props.mode === 'signin' ? 'signup' : 'signin')}>{props.mode === 'signin' ? 'Create an account' : 'Sign in'}</button></div><div className="secure-note"><LockKeyhole size={13}/> Your repositories stay private by default.</div></div></div>;
+function AuthScreen(props: { email: string; password: string; setEmail: (v: string) => void; setPassword: (v: string) => void; otp: string; setOtp: (v: string) => void; otpSent: boolean; mode: 'signin' | 'signup'; setMode: (v: 'signin' | 'signup') => void; error: string; onSubmit: (e: React.FormEvent) => void; onVerify: (e: React.FormEvent) => void; onResend: () => void; googleBusy: boolean; onGoogleSignIn: () => void }) {
+  const signup = props.mode === 'signup';
+  return <div className="auth-page"><div className="auth-card"><div className="brand auth-brand rs-brand-lockup"><img className="auth-logo" src="https://res.cloudinary.com/egxajbjx/image/upload/v1797008565/1001846715.png" alt=""/><span className="rs-wordmark">RepoScope</span></div><div className="eyebrow">YOUR ENGINEERING WORKSPACE</div>
+    {props.otpSent ? <>
+      <h1>Check your email.</h1><p>We sent a six-digit verification code to <strong>{props.email}</strong>. Enter it below to finish creating your RepoScope account.</p>
+      <form onSubmit={props.onVerify}><label>Six-digit code<input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={props.otp} onChange={(e) => props.setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000"/></label>
+        {props.error && <div className="auth-error">{props.error}</div>}
+        <button className="primary-button full-button" type="submit" disabled={props.otp.length !== 6}>Verify email <ArrowUpRight size={16}/></button>
+      </form>
+      <div className="auth-switch">Didn't receive it? <button type="button" onClick={props.onResend}>Resend code</button></div>
+      <div className="auth-switch"><button type="button" onClick={() => props.setMode('signup')}>Back to signup</button></div>
+    </> : <>
+      <h1>{signup ? 'Create your account.' : 'Welcome back.'}</h1><p>{signup ? 'Create your RepoScope account with your email and password.' : 'Sign in to understand the health and momentum of your repositories.'}</p>
+      <form onSubmit={props.onSubmit}><label>Email address<input type="email" required autoComplete="email" value={props.email} onChange={(e) => props.setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input type="password" minLength={8} required autoComplete={signup ? 'new-password' : 'current-password'} value={props.password} onChange={(e) => props.setPassword(e.target.value)} placeholder="At least 8 characters"/></label>{props.error && <div className="auth-error">{props.error}</div>}<button className="primary-button full-button" type="submit">{signup ? 'Create account' : 'Sign in'} <ArrowUpRight size={16}/></button></form>
+      <div className="auth-divider"><span>OR CONTINUE WITH</span></div><button className="google-button" type="button" onClick={props.onGoogleSignIn} disabled={props.googleBusy}><span className="google-g">G</span>{props.googleBusy ? "Connecting to Google…" : "Continue with Google"}</button>
+      <div className="auth-switch">{signup ? 'Already have an account?' : 'New to RepoScope?'} <button type="button" onClick={() => props.setMode(signup ? 'signin' : 'signup')}>{signup ? 'Sign in' : 'Create an account'}</button></div>
+    </>}
+    <div className="secure-note"><LockKeyhole size={13}/> Your repositories stay private by default.</div>
+  </div></div>;
 }
 
 export default App;
