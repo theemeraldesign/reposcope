@@ -522,3 +522,20 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .rs-activity-detail-body h4{margin:15px 0 7px;font-size:12px;color:#31483a}
 .rs-activity-error{color:#a33d35!important}
 @media(max-width:760px){.rs-activity-details{padding:0 10px 10px}.rs-activity-detail-body{padding:10px}}
+
+
+/* Overview is an authenticated workspace, not a second marketing landing page */
+.rs-overview-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;padding:5px 2px 20px;border-bottom:1px solid #e6ece7;margin-bottom:18px}
+.rs-overview-heading>div:first-child{grid-column:1;grid-row:1}
+.rs-overview-heading .rs-eyebrow{display:block;margin-bottom:7px}
+.rs-overview-heading h1{margin:0;color:#192d20;font:800 clamp(25px,2.8vw,32px)/1.15 Manrope,Inter,sans-serif;letter-spacing:-.8px}
+.rs-overview-heading p{margin:7px 0 0;color:#718178;font-size:13px;line-height:1.6}
+.rs-overview-status{grid-column:2;grid-row:1;display:grid;grid-template-columns:10px auto;align-items:center;gap:3px 8px;padding:11px 14px;border:1px solid #e3ebe5;border-radius:10px;background:#fff}
+.rs-overview-status>span:nth-child(2){font-size:12px;font-weight:700;color:#34483a}
+.rs-overview-status small{grid-column:2;color:#849188;font-size:10px}
+.rs-connection-indicator{width:8px;height:8px;border-radius:50%;background:#c18a36}
+.rs-connection-indicator.connected{background:#2c9a5d;box-shadow:0 0 0 3px #e5f4e9}
+.rs-overview-actions{grid-column:1/-1;display:flex;gap:9px}
+.rs-overview-actions .rs-primary,.rs-overview-actions .rs-secondary{min-height:39px;font-size:12px}
+.rs-overview-hero,.rs-hero-art{display:none!important}
+@media(max-width:620px){.rs-overview-heading{grid-template-columns:1fr;gap:12px;padding-bottom:15px}.rs-overview-heading>div:first-child,.rs-overview-status,.rs-overview-actions{grid-column:1;grid-row:auto}.rs-overview-status{justify-self:start}.rs-overview-actions{flex-wrap:wrap}.rs-overview-actions button{flex:1}}
