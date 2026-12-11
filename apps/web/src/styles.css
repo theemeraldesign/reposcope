@@ -195,3 +195,14 @@
 .rs-legal-page>footer{padding:20px;text-align:center;border-top:1px solid #e5ece6;color:#89968d;font-size:9px}
 .rs-legal-page>footer a{color:#5e7565;text-decoration:none;margin:0 4px}
 @media(max-width:650px){.rs-legal-page>header{height:65px;padding:0 18px}.rs-legal-page article{padding:42px 20px 60px}.rs-legal-page article h1{font-size:32px}}
+
+/* Component-inspired polish: glass pill navigation, specular actions and pixel-grid surfaces */
+.landing-nav nav{padding:8px 13px;gap:25px;border:1px solid #e4ece5;border-radius:999px;background:#ffffffb8;box-shadow:0 8px 24px #183b250a,inset 0 1px #fff;backdrop-filter:blur(16px)}
+.landing-cta{position:relative;overflow:hidden;isolation:isolate}
+.landing-cta:after{content:'';position:absolute;z-index:-1;inset:-60% auto -60% -45%;width:32%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#ffffff55,transparent);transition:left .55s ease}
+.landing-cta:hover:after{left:125%}
+.landing-feature-grid article{background-image:linear-gradient(#e9f1eb45 1px,transparent 1px),linear-gradient(90deg,#e9f1eb45 1px,transparent 1px);background-size:22px 22px;background-position:right bottom;background-repeat:no-repeat}
+.landing-product-card{background-image:radial-gradient(#dcebe0 0.7px,transparent 0.7px);background-size:13px 13px;background-position:right top;background-repeat:no-repeat}
+.rs-primary{position:relative;overflow:hidden;isolation:isolate}
+.rs-primary:after{content:'';position:absolute;z-index:-1;inset:-80% auto -80% -45%;width:28%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#ffffff55,transparent);transition:left .55s ease}
+.rs-primary:hover:after{left:125%}
