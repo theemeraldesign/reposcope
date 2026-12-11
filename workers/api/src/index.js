@@ -266,13 +266,23 @@ async function handleAnalysisRequest(request, env, cors) {
   if (!/^[0-9a-f-]{36}$/i.test(repositoryId || "")) return json({ error: "INVALID_REPOSITORY_ID" }, 400, cors);
 
   const lookup = await supabaseAdmin(
-    "/rest/v1/repositories?select=id,owner_id,installation_id,full_name&id=eq." + encodeURIComponent(repositoryId) + "&owner_id=eq." + encodeURIComponent(user.id),
+    "/rest/v1/repositories?select=id,owner_id,installation_id,full_name,owner_login,name&id=eq." + encodeURIComponent(repositoryId) + "&owner_id=eq." + encodeURIComponent(user.id),
     env
   );
   const repository = await lookup.json().catch(() => []);
   if (!lookup.ok) return json({ error: "REPOSITORY_LOOKUP_FAILED" }, 502, cors);
   if (!Array.isArray(repository) || !repository[0]) return json({ error: "REPOSITORY_NOT_FOUND" }, 404, cors);
   if (!repository[0].installation_id) return json({ error: "GITHUB_INSTALLATION_MISSING" }, 409, cors);
+
+  const activeLookup = await supabaseAdmin(
+    "/rest/v1/analysis_runs?select=id,status&repository_id=eq." + encodeURIComponent(repositoryId) + "&status=in.(queued,running)&order=created_at.desc&limit=1",
+    env
+  );
+  if (!activeLookup.ok) return json({ error: "ANALYSIS_STATUS_LOOKUP_FAILED" }, 502, cors);
+  const activeRuns = await activeLookup.json().catch(() => []);
+  if (Array.isArray(activeRuns) && activeRuns[0]) {
+    return json({ analysisRunId: activeRuns[0].id, status: activeRuns[0].status, alreadyRunning: true }, 202, cors);
+  }
 
   const created = await supabaseAdmin("/rest/v1/analysis_runs", env, {
     method: "POST",
@@ -289,7 +299,10 @@ async function handleAnalysisRequest(request, env, cors) {
       version: 1,
       analysisRunId: analysisRun.id,
       repositoryId,
+      owner: repository[0].owner_login,
+      repository: repository[0].name,
       installationId: repository[0].installation_id,
+      requestedBy: user.id,
     });
   } catch (error) {
     await supabaseAdmin("/rest/v1/analysis_runs?id=eq." + encodeURIComponent(analysisRun.id), env, {
