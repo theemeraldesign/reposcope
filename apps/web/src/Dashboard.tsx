@@ -300,10 +300,26 @@ function Overview({ repos, runs, snapshots, stars, averageScore, latestCompleted
   const completed = runs.filter((r: Run) => r.status === 'completed').length;
   const queued = runs.filter((r: Run) => r.status === 'queued' || r.status === 'running').length;
   const recent = runs.slice(0,5);
-  const findings = (latestCompletedRuns as Run[]).reduce((n: number, r: Run) => n + (r.findings?.length ?? 0), 0);
+  const currentFindings = (latestCompletedRuns as Run[]).flatMap((run: Run) => run.findings || []);
+  const severityCounts = currentFindings.reduce((counts: Record<string, number>, finding: any) => {
+    const severity = String(finding.severity || 'info').toLowerCase();
+    const bucket = severity === 'high' || severity === 'critical' ? 'high' : severity === 'warning' || severity === 'medium' ? 'warning' : 'info';
+    counts[bucket] = (counts[bucket] || 0) + 1;
+    return counts;
+  }, { high: 0, warning: 0, info: 0 });
+  const findings = currentFindings.length;
   return <section className="rs-page">
     <div className="rs-overview-hero"><div><span className="rs-eyebrow">REPOSITORY INTELLIGENCE</span><h1>Your engineering workspace,<br/><em>at a glance.</em></h1><p>Track project health, spot maintenance risks and turn repository signals into your next best action.</p><div className="rs-hero-actions"><button className="rs-primary" onClick={connectGithub} disabled={githubBusy}><Plus size={16}/>{githubBusy ? 'Opening GitHub…' : 'Connect GitHub'}</button><button className="rs-ghost" onClick={() => navigate('repositories')}>Explore repositories <ArrowRight size={15}/></button></div></div><div className="rs-hero-art"><div className="rs-orbit orbit-a"/><div className="rs-orbit orbit-b"/><div className="rs-art-card"><span>WORKSPACE HEALTH</span><strong>{averageScore === null ? 'Awaiting analysis' : averageScore + '/100'}</strong><small>{averageScore === null ? 'Run your first analysis to establish a baseline.' : 'Average of each repository’s latest completed score.'}</small><div className="rs-art-bars"><i/><i/><i/><i/><i/></div></div><Sparkles className="rs-art-spark"/></div></div>
     <div className="rs-metric-grid"><Metric icon={<GitBranch/>} label="Repositories" value={repos.length} note="Connected projects"/><Metric icon={<Activity/>} label="Analyses completed" value={completed} note={queued ? queued + ' in progress' : 'Analysis history'}/><Metric icon={<Star/>} label="Stars tracked" value={stars.toLocaleString()} note="Across latest snapshots"/><Metric icon={<ShieldCheck/>} label="Current findings" value={findings} note="Latest completed analysis per repository"/></div>
+    <section className="rs-panel rs-severity-panel">
+      <div className="rs-panel-title"><div><span>FINDINGS PRIORITY</span><h2>What needs attention</h2></div><small>Latest completed analysis per repository</small></div>
+      <div className="rs-severity-grid">
+        <div className="rs-severity-item severity-high"><span>High priority</span><strong>{severityCounts.high}</strong><small>Address these first</small></div>
+        <div className="rs-severity-item severity-warning"><span>Warnings</span><strong>{severityCounts.warning}</strong><small>Review recommended</small></div>
+        <div className="rs-severity-item severity-info"><span>Informational</span><strong>{severityCounts.info}</strong><small>Useful context and gaps</small></div>
+      </div>
+      {!findings && <p className="rs-trend-empty">{latestCompletedRuns.length ? 'No findings were recorded in the latest completed analyses.' : 'Complete a repository analysis to see prioritised findings here.'}</p>}
+    </section>
     <TrendPanel runs={runs} snapshots={snapshots} repos={repos} />
     <div className="rs-overview-columns"><section className="rs-panel"><div className="rs-panel-title"><div><span>YOUR PROJECTS</span><h2>Recently connected</h2></div><button className="rs-inline-link" onClick={() => navigate('repositories')}>All repositories <ArrowRight size={14}/></button></div>{repos.length ? repos.slice(0,5).map((repo: Repo) => <div className="rs-mini-repo" key={repo.id}><span className="rs-repo-symbol"><Github size={17}/></span><div><strong>{repo.full_name}</strong><small>{repo.visibility} · {repo.default_branch || 'default branch'}</small></div><Status status={latestByRepo[repo.id]?.status || 'not analysed'}/><button className="rs-icon-button" onClick={() => runAnalysis(repo.id)} title="Run analysis" disabled={busy}><Zap size={15}/></button></div>) : <Empty icon={<GitBranch/>} title="Connect your first repository" text="Install the RepoScope GitHub App to start tracking your codebase." action={<button className="rs-primary" onClick={connectGithub}>Connect GitHub</button>}/>}</section>
     <section className="rs-panel"><div className="rs-panel-title"><div><span>RECENT WORK</span><h2>Latest activity</h2></div><button className="rs-inline-link" onClick={() => navigate('activity')}>View activity <ArrowRight size={14}/></button></div>{recent.length ? recent.map((run: Run) => <div className="rs-mini-run" key={run.id}><span className="rs-run-icon"><Activity size={16}/></span><div><strong>{repoById[run.repository_id]?.full_name ?? 'Repository analysis'}</strong><small>{new Date(run.created_at).toLocaleString()}</small></div><Status status={run.status}/></div>) : <Empty icon={<Clock3/>} title="No analysis activity yet" text="Start an analysis to see project health and findings here."/>}</section></div>
