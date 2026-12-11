@@ -153,8 +153,10 @@ function App() {
 }
 
 
+type SharedReport = { title: string; report_data: Record<string, unknown>; created_at: string };
+
 function SharedReportPage({ token }: { token: string }) {
-  const [report, setReport] = useState<any>(null);
+  const [report, setReport] = useState<SharedReport | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -172,8 +174,8 @@ function SharedReportPage({ token }: { token: string }) {
   if (loading) return <div className="loading-screen"><span className="brand-mark">R</span><p>Loading shared report…</p></div>;
   if (error || !report) return <main className="loading-screen"><h1>Report unavailable</h1><p>{error || 'This report link is no longer available.'}</p><a href="/">Go to RepoScope</a></main>;
   const data = report.report_data || {};
-  const dimensions = Object.entries(data.score_breakdown || {}) as [string, any][];
-  const findings = Array.isArray(data.findings) ? data.findings : [];
+  const dimensions = Object.entries((data.score_breakdown || {}) as Record<string, { score?: number | null; status?: string; evidence?: Record<string, unknown> }>);
+  const findings = Array.isArray(data.findings) ? data.findings as Array<{ severity?: string; title?: string; detail?: string }> : [];
   return <main style={{minHeight:'100vh',background:'#f4f8f5',padding:'36px 18px',color:'#18342a'}}>
     <article style={{maxWidth:920,margin:'0 auto',background:'#fff',border:'1px solid #e1eae4',borderRadius:20,padding:'clamp(22px,5vw,48px)',boxShadow:'0 16px 48px rgba(20,60,40,.06)'}}>
       <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,borderBottom:'1px solid #e7eee9',paddingBottom:20}}>
@@ -186,7 +188,7 @@ function SharedReportPage({ token }: { token: string }) {
       <h2>Assessment dimensions</h2>
       <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:14}}><thead><tr>{['Dimension','Score','Status','Evidence'].map(label=><th key={label} style={{textAlign:'left',padding:12,background:'#f3f7f4'}}>{label}</th>)}</tr></thead><tbody>{dimensions.map(([key,item])=><tr key={key}>{[key.replace(/_/g,' '),item?.score == null ? 'Not assessed' : item.score+'/100',item?.status || 'available',JSON.stringify(item?.evidence || {})].map((value,i)=><td key={i} style={{padding:12,borderBottom:'1px solid #e7eee9',verticalAlign:'top',overflowWrap:'anywhere'}}>{value}</td>)}</tr>)}</tbody></table></div>
       <h2 style={{marginTop:32}}>Findings and recommendations</h2>
-      {findings.length ? findings.map((item:any,index:number)=><section key={index} style={{padding:'16px 0',borderBottom:'1px solid #e7eee9'}}><small style={{color:'#438365',fontWeight:800,textTransform:'uppercase'}}>{item.severity || 'info'}</small><h3 style={{margin:'6px 0'}}>{item.title}</h3><p style={{margin:0,color:'#64766c'}}>{item.detail}</p></section>) : <p>No findings recorded.</p>}
+      {findings.length ? findings.map((item,index)=><section key={index} style={{padding:'16px 0',borderBottom:'1px solid #e7eee9'}}><small style={{color:'#438365',fontWeight:800,textTransform:'uppercase'}}>{item.severity || 'info'}</small><h3 style={{margin:'6px 0'}}>{item.title}</h3><p style={{margin:0,color:'#64766c'}}>{item.detail}</p></section>) : <p>No findings recorded.</p>}
       <p style={{fontSize:12,color:'#829087',marginTop:30}}>RepoScope scores are heuristic indicators. They are not a security certification.</p>
       <a href="/" style={{display:'inline-block',marginTop:12,color:'#16734e',fontWeight:700}}>Explore RepoScope</a>
     </article>
