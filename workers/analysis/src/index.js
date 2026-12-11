@@ -235,6 +235,8 @@ async function processAnalysis(job, env) {
     githubRequest("/repos/" + repository.full_name + "/pulls?state=all&per_page=100", installationToken).catch(() => []),
     githubRequest("/repos/" + repository.full_name + "/readme", installationToken).catch(() => null),
     githubRequest("/repos/" + repository.full_name + "/contents", installationToken).catch(() => []),
+    githubRequest("/repos/" + repository.full_name + "/contents/.github", installationToken).catch(() => []),
+    githubRequest("/repos/" + repository.full_name + "/contents/.github/workflows", installationToken).catch(() => []),
   ]);
   const readme = Boolean(readmeResult);
   const contentPaths = Array.isArray(rootContents) ? rootContents : [];
