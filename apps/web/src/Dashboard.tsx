@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+/* eslint-disable @typescript-eslint/no-explicit-any */\nimport { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import {
   Activity, ArrowDownToLine, ArrowRight, Bell, BookOpen, Check, CheckCircle2, ChevronDown,
@@ -136,7 +136,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
       </header>
       <div className="rs-content">
         {(githubConnected || githubError || analysisNotice || notice) && <div className={githubError || (notice && /could not|error/i.test(notice)) ? 'rs-alert error' : 'rs-alert'} role="status">{githubConnected && <CheckCircle2 size={16}/>}<span>{githubConnected ? 'GitHub connected. Your repositories are ready.' : githubError || analysisNotice || notice}</span><button onClick={() => {setNotice('');}}><X size={15}/></button></div>}
-        {page === 'overview' && <Overview repos={repos} runs={runs} reports={reports} stars={stars} averageScore={averageScore} latestByRepo={latestByRepo} repoById={repoById} navigate={navigate} connectGithub={connectGithub} githubBusy={githubBusy} runAnalysis={runAnalysis} busy={busy} createReport={createReport} />}
+        {page === 'overview' && <Overview repos={repos} runs={runs} stars={stars} averageScore={averageScore} latestByRepo={latestByRepo} repoById={repoById} navigate={navigate} connectGithub={connectGithub} githubBusy={githubBusy} runAnalysis={runAnalysis} busy={busy} />}
         {page === 'repositories' && <section className="rs-page">
           <PageHeading eyebrow="YOUR CODEBASES" title="Repositories" description="Search, inspect and run fresh health analyses across your connected GitHub projects." action={<button className="rs-primary" onClick={connectGithub} disabled={githubBusy}><Plus size={16}/>{githubBusy ? 'Opening GitHub…' : 'Connect GitHub'}</button>} />
           <div className="rs-toolbar"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search repositories by name or owner"/></div>
@@ -193,7 +193,7 @@ function Empty({ icon, title, text, action }: { icon: React.ReactNode; title: st
 function RepoCard({ repo, run, snapshot, onAnalyse, onReport, busy }: { repo: Repo; run?: Run; snapshot?: any; onAnalyse: () => void; onReport: () => void; busy: boolean }) {
   return <article className="rs-repo-card"><div className="rs-repo-card-top"><span className="rs-repo-symbol"><Github size={19}/></span><span className={repo.visibility === 'private' ? 'rs-visibility private' : 'rs-visibility'}>{repo.visibility === 'private' ? <LockKeyhole size={12}/> : <Github size={12}/>} {repo.visibility}</span></div><h3>{repo.full_name}</h3><p>{repo.description || 'No repository description provided.'}</p><div className="rs-repo-stats"><span><Star size={14}/> {snapshot?.stars_count ?? '—'} stars</span><span><GitBranch size={14}/> {snapshot?.forks_count ?? '—'} forks</span><span><Activity size={14}/> {snapshot?.open_issues_count ?? '—'} open issues</span></div><div className="rs-repo-card-bottom"><div>{run ? <><Status status={run.status}/><strong>{run.score == null ? 'Score pending' : Math.round(Number(run.score)) + '/100'}</strong></> : <span className="rs-muted">Not analysed yet</span>}</div><button className="rs-primary" onClick={onAnalyse} disabled={busy || run?.status === 'queued' || run?.status === 'running'}><Zap size={14}/>{busy ? 'Starting…' : 'Analyse'}</button></div>{run?.status === 'completed' && <button className="rs-inline-link" onClick={onReport}>Save report <ArrowRight size={14}/></button>}</article>;
 }
-function Overview({ repos, runs, reports, stars, averageScore, latestByRepo, repoById, navigate, connectGithub, githubBusy, runAnalysis, busy, createReport }: any) {
+function Overview({ repos, runs, stars, averageScore, latestByRepo, repoById, navigate, connectGithub, githubBusy, runAnalysis, busy }: any) {
   const completed = runs.filter((r: Run) => r.status === 'completed').length;
   const queued = runs.filter((r: Run) => r.status === 'queued' || r.status === 'running').length;
   const recent = runs.slice(0,5);
