@@ -442,3 +442,25 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .rs-topbar-brand{gap:3px!important}
 .landing-brand{gap:3px!important}
 .rs-brand-lockup .rs-wordmark{margin-left:0!important}
+
+/* Historical score and repository trend panels */
+.rs-trend-section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;margin:20px 0}
+.rs-score-trend,.rs-repo-trends{min-width:0}
+.rs-panel-title>small{color:#849188;font-size:11px}
+.rs-trend-chart{padding:8px 2px 0}
+.rs-trend-chart>div:first-child{display:flex;align-items:baseline;gap:10px;margin:8px 0 14px}
+.rs-trend-chart>div:first-child strong{font-size:30px;color:#1d3024}
+.rs-trend-chart>div:first-child span{font-size:12px;color:#849188}
+.rs-trend-chart .positive{color:#278653!important}.rs-trend-chart .negative{color:#b54747!important}
+.rs-trend-chart svg{width:100%;height:92px;overflow:visible;color:#278653}
+.rs-trend-axis{display:flex;justify-content:space-between;color:#849188;font-size:10px;margin-top:8px}
+.rs-trend-empty{font-size:13px;color:#718076;padding:14px 0}
+.rs-repo-trend-row{padding:13px 0;border-top:1px solid #e8eee9}
+.rs-repo-trend-name{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px}
+.rs-repo-trend-name strong{font-size:13px;color:#25392d;overflow-wrap:anywhere}
+.rs-repo-trend-name small{font-size:11px;color:#849188;white-space:nowrap}
+.rs-repo-trend-stats{display:flex;flex-wrap:wrap;gap:8px 16px}
+.rs-repo-trend-stats span{font-size:11px;color:#849188}
+.rs-repo-trend-stats b{color:#3d5d48;font-weight:700;margin-left:3px}
+@media(max-width:900px){.rs-trend-section{grid-template-columns:1fr}}
+@media(max-width:760px){.rs-trend-section{gap:12px;margin:14px 0}.rs-repo-trend-name{flex-direction:column;gap:3px}.rs-trend-chart>div:first-child strong{font-size:26px}}
