@@ -339,3 +339,6 @@ body{background:radial-gradient(ellipse at 50% -25%,#153326 0,transparent 48%),v
  .landing-brand img,.rs-brand-lockup img{width:39px!important;height:39px!important}
  .rs-wordmark{font-size:18px!important}
 }
+
+/* Email verification code */
+.auth-card input[inputmode="numeric"]{font-size:22px!important;font-weight:700!important;letter-spacing:9px!important;text-align:center!important;padding:14px 12px!important}.auth-card button:disabled{opacity:.5;cursor:not-allowed}
