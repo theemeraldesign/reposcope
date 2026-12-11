@@ -23,7 +23,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
   const [page, setPage] = useState<Page>(() => pageFromPath(window.location.pathname));
   const [runs, setRuns] = useState<Run[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
-  const [snapshots, setSnapshots] = useState<Record<string, any>>({});
+  const [snapshots, setSnapshots] = useState<any[]>([]);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [busy, setBusy] = useState(false);
@@ -47,9 +47,7 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
     if (!profileResult.error && profileResult.data) setProfile({ display_name: profileResult.data.display_name ?? '', avatar_url: profileResult.data.avatar_url ?? '' });
     if (!installationResult.error) setInstallations(installationResult.data ?? []);
     if (!snapshotResult.error) {
-      const latest: Record<string, any> = {};
-      for (const item of snapshotResult.data ?? []) if (!latest[item.repository_id]) latest[item.repository_id] = item;
-      setSnapshots(latest);
+      setSnapshots((snapshotResult.data ?? []) as any[]);
     }
   }, [supabase, session.user.id]);
 
@@ -71,7 +69,12 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
   }, [runs]);
   const completed = runs.filter(r => r.status === 'completed');
   const averageScore = completed.length ? Math.round(completed.reduce((n, r) => n + Number(r.score ?? 0), 0) / completed.length) : null;
-  const stars = Object.values(snapshots).reduce((n: number, s: any) => n + Number(s.stars_count ?? 0), 0);
+  const latestSnapshots = useMemo(() => {
+    const latest: Record<string, any> = {};
+    for (const item of snapshots) if (!latest[item.repository_id]) latest[item.repository_id] = item;
+    return latest;
+  }, [snapshots]);
+  const stars = Object.values(latestSnapshots).reduce((n: number, s: any) => n + Number(s.stars_count ?? 0), 0);
   const filteredRepos = repos.filter(r => r.full_name.toLowerCase().includes(query.toLowerCase()));
   const filteredRuns = runs.filter(r => (statusFilter === 'all' || r.status === statusFilter) && (repoById[r.repository_id]?.full_name ?? '').toLowerCase().includes(query.toLowerCase()));
 
@@ -193,11 +196,11 @@ export default function Dashboard({ supabase, session, repos, runAnalysis, conne
       </header>
       <div className="rs-content">
         {(githubConnected || githubError || analysisNotice || notice) && <div className={githubError || (notice && /could not|error/i.test(notice)) ? 'rs-alert error' : 'rs-alert'} role="status">{githubConnected && <CheckCircle2 size={16}/>}<span>{githubConnected ? 'GitHub connected. Your repositories are ready.' : githubError || analysisNotice || notice}</span><button onClick={() => {setNotice('');}}><X size={15}/></button></div>}
-        {page === 'overview' && <Overview repos={repos} runs={runs} stars={stars} averageScore={averageScore} latestByRepo={latestByRepo} repoById={repoById} navigate={navigate} connectGithub={connectGithub} githubBusy={githubBusy} runAnalysis={runAnalysis} busy={busy} />}
+        {page === 'overview' && <Overview repos={repos} runs={runs} snapshots={snapshots} stars={stars} averageScore={averageScore} latestByRepo={latestByRepo} repoById={repoById} navigate={navigate} connectGithub={connectGithub} githubBusy={githubBusy} runAnalysis={runAnalysis} busy={busy} />}
         {page === 'repositories' && <section className="rs-page">
           <PageHeading eyebrow="YOUR CODEBASES" title="Repositories" description="Search, inspect and run fresh health analyses across your connected GitHub projects." action={<button className="rs-primary" onClick={connectGithub} disabled={githubBusy}><Plus size={16}/>{githubBusy ? 'Opening GitHub…' : 'Connect GitHub'}</button>} />
           <div className="rs-toolbar"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search repositories by name or owner"/></div>
-          {filteredRepos.length ? <div className="rs-repo-grid">{filteredRepos.map(repo => <RepoCard key={repo.id} repo={repo} run={latestByRepo[repo.id]} snapshot={snapshots[repo.id]} onAnalyse={() => runAnalysis(repo.id)} busy={busy} onReport={() => latestByRepo[repo.id] && createReport(latestByRepo[repo.id])}/>)}</div> : <Empty icon={<GitBranch/>} title={query ? 'No repositories match' : 'No repositories connected'} text={query ? 'Try another search term.' : 'Connect your GitHub account to sync repositories into this workspace.'} action={!query && <button className="rs-primary" onClick={connectGithub}><Github size={16}/> Connect GitHub</button>} />}
+          {filteredRepos.length ? <div className="rs-repo-grid">{filteredRepos.map(repo => <RepoCard key={repo.id} repo={repo} run={latestByRepo[repo.id]} snapshot={latestSnapshots[repo.id]} onAnalyse={() => runAnalysis(repo.id)} busy={busy} onReport={() => latestByRepo[repo.id] && createReport(latestByRepo[repo.id])}/>)}</div> : <Empty icon={<GitBranch/>} title={query ? 'No repositories match' : 'No repositories connected'} text={query ? 'Try another search term.' : 'Connect your GitHub account to sync repositories into this workspace.'} action={!query && <button className="rs-primary" onClick={connectGithub}><Github size={16}/> Connect GitHub</button>} />}
         </section>}
         {page === 'activity' && <section className="rs-page">
           <PageHeading eyebrow="WORKSPACE TIMELINE" title="Activity" description="A live history of repository analyses and their outcomes." action={<button className="rs-secondary" onClick={loadWorkspace}><RefreshCw size={15}/> Refresh</button>} />
@@ -250,7 +253,33 @@ function Empty({ icon, title, text, action }: { icon: React.ReactNode; title: st
 function RepoCard({ repo, run, snapshot, onAnalyse, onReport, busy }: { repo: Repo; run?: Run; snapshot?: any; onAnalyse: () => void; onReport: () => void; busy: boolean }) {
   return <article className="rs-repo-card"><div className="rs-repo-card-top"><span className="rs-repo-symbol"><Github size={19}/></span><span className={repo.visibility === 'private' ? 'rs-visibility private' : 'rs-visibility'}>{repo.visibility === 'private' ? <LockKeyhole size={12}/> : <Github size={12}/>} {repo.visibility}</span></div><h3>{repo.full_name}</h3><p>{repo.description || 'No repository description provided.'}</p><div className="rs-repo-stats"><span><Star size={14}/> {snapshot?.stars_count ?? '—'} stars</span><span><GitBranch size={14}/> {snapshot?.forks_count ?? '—'} forks</span><span><Activity size={14}/> {snapshot?.open_issues_count ?? '—'} open issues</span></div><div className="rs-repo-card-bottom"><div>{run ? <><Status status={run.status}/><strong>{run.score == null ? 'Score pending' : Math.round(Number(run.score)) + '/100'}</strong></> : <span className="rs-muted">Not analysed yet</span>}</div><button className="rs-primary" onClick={onAnalyse} disabled={busy || run?.status === 'queued' || run?.status === 'running'}><Zap size={14}/>{busy ? 'Starting…' : 'Analyse'}</button></div>{run?.status === 'completed' && <button className="rs-inline-link" onClick={onReport}>Save report <ArrowRight size={14}/></button>}</article>;
 }
-function Overview({ repos, runs, stars, averageScore, latestByRepo, repoById, navigate, connectGithub, githubBusy, runAnalysis, busy }: any) {
+function TrendPanel({ runs, snapshots, repos }: { runs: Run[]; snapshots: any[]; repos: Repo[] }) {
+  const scorePoints = [...runs].filter(run => run.status === 'completed' && run.score != null).sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()).slice(-12);
+  const scoreValues = scorePoints.map(run => Number(run.score));
+  const firstScore = scoreValues[0], lastScore = scoreValues[scoreValues.length - 1];
+  const scoreDelta = scoreValues.length > 1 ? lastScore - firstScore : null;
+  const byRepo: Record<string, any[]> = {};
+  for (const snapshot of snapshots) (byRepo[snapshot.repository_id] ||= []).push(snapshot);
+  const trends = repos.map(repo => {
+    const points = (byRepo[repo.id] || []).sort((a,b) => new Date(a.captured_at).getTime() - new Date(b.captured_at).getTime());
+    return { repo, points, first: points[0], latest: points[points.length - 1] };
+  }).filter(item => item.points.length > 1).sort((a,b) => new Date(b.latest.captured_at).getTime() - new Date(a.latest.captured_at).getTime()).slice(0,4);
+  const sparkline = (values: number[]) => {
+    if (values.length < 2) return '';
+    const min = Math.min(...values), max = Math.max(...values), range = max - min || 1;
+    return values.map((value,index) => ((index/(values.length-1))*100) + ',' + (34-((value-min)/range)*28)).join(' ');
+  };
+  const delta = (latest: number, first: number) => { const value = latest - first; return (value > 0 ? '+' : '') + value.toLocaleString(); };
+  return <section className="rs-trend-section">
+    <div className="rs-panel rs-score-trend"><div className="rs-panel-title"><div><span>HISTORICAL PERFORMANCE</span><h2>Workspace score trend</h2></div><small>Last {scorePoints.length} completed analyses</small></div>
+      {scorePoints.length > 1 ? <div className="rs-trend-chart"><div><strong>{Math.round(lastScore)}/100</strong><span className={scoreDelta === null ? '' : scoreDelta >= 0 ? 'positive' : 'negative'}>{scoreDelta === null ? 'No change' : (scoreDelta > 0 ? '+' : '') + Math.round(scoreDelta) + ' pts'} since first point</span></div><svg viewBox="0 0 100 38" preserveAspectRatio="none" role="img" aria-label="Workspace score history"><polyline points={sparkline(scoreValues)} fill="none" stroke="currentColor" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round"/></svg><div className="rs-trend-axis"><span>{new Date(scorePoints[0].created_at).toLocaleDateString()}</span><span>{new Date(scorePoints[scorePoints.length-1].created_at).toLocaleDateString()}</span></div></div> : <p className="rs-trend-empty">Complete at least two analyses to see how repository scores change over time.</p>}
+    </div>
+    <div className="rs-panel rs-repo-trends"><div className="rs-panel-title"><div><span>REPOSITORY MOMENTUM</span><h2>Project health trends</h2></div></div>
+      {trends.length ? trends.map(({repo,points,first,latest}) => <div className="rs-repo-trend-row" key={repo.id}><div className="rs-repo-trend-name"><strong>{repo.full_name}</strong><small>{points.length} recorded snapshots</small></div><div className="rs-repo-trend-stats"><span>Stars <b>{delta(latest.stars_count,first.stars_count)}</b></span><span>Forks <b>{delta(latest.forks_count,first.forks_count)}</b></span><span>Open issues <b>{delta(latest.open_issues_count,first.open_issues_count)}</b></span></div></div>) : <p className="rs-trend-empty">Repository trends appear after RepoScope records more than one snapshot for a project.</p>}
+    </div>
+  </section>;
+}
+function Overview({ repos, runs, snapshots, stars, averageScore, latestByRepo, repoById, navigate, connectGithub, githubBusy, runAnalysis, busy }: any) {
   const completed = runs.filter((r: Run) => r.status === 'completed').length;
   const queued = runs.filter((r: Run) => r.status === 'queued' || r.status === 'running').length;
   const recent = runs.slice(0,5);
@@ -258,6 +287,7 @@ function Overview({ repos, runs, stars, averageScore, latestByRepo, repoById, na
   return <section className="rs-page">
     <div className="rs-overview-hero"><div><span className="rs-eyebrow">REPOSITORY INTELLIGENCE</span><h1>Your engineering workspace,<br/><em>at a glance.</em></h1><p>Track project health, spot maintenance risks and turn repository signals into your next best action.</p><div className="rs-hero-actions"><button className="rs-primary" onClick={connectGithub} disabled={githubBusy}><Plus size={16}/>{githubBusy ? 'Opening GitHub…' : 'Connect GitHub'}</button><button className="rs-ghost" onClick={() => navigate('repositories')}>Explore repositories <ArrowRight size={15}/></button></div></div><div className="rs-hero-art"><div className="rs-orbit orbit-a"/><div className="rs-orbit orbit-b"/><div className="rs-art-card"><span>WORKSPACE HEALTH</span><strong>{averageScore === null ? 'Awaiting analysis' : averageScore + '/100'}</strong><small>{averageScore === null ? 'Run your first analysis to establish a baseline.' : 'Average score across completed analyses.'}</small><div className="rs-art-bars"><i/><i/><i/><i/><i/></div></div><Sparkles className="rs-art-spark"/></div></div>
     <div className="rs-metric-grid"><Metric icon={<GitBranch/>} label="Repositories" value={repos.length} note="Connected projects"/><Metric icon={<Activity/>} label="Analyses completed" value={completed} note={queued ? queued + ' in progress' : 'Analysis history'}/><Metric icon={<Star/>} label="Stars tracked" value={stars.toLocaleString()} note="Across latest snapshots"/><Metric icon={<ShieldCheck/>} label="Findings detected" value={findings} note="Across completed runs"/></div>
+    <TrendPanel runs={runs} snapshots={snapshots} repos={repos} />
     <div className="rs-overview-columns"><section className="rs-panel"><div className="rs-panel-title"><div><span>YOUR PROJECTS</span><h2>Recently connected</h2></div><button className="rs-inline-link" onClick={() => navigate('repositories')}>All repositories <ArrowRight size={14}/></button></div>{repos.length ? repos.slice(0,5).map((repo: Repo) => <div className="rs-mini-repo" key={repo.id}><span className="rs-repo-symbol"><Github size={17}/></span><div><strong>{repo.full_name}</strong><small>{repo.visibility} · {repo.default_branch || 'default branch'}</small></div><Status status={latestByRepo[repo.id]?.status || 'not analysed'}/><button className="rs-icon-button" onClick={() => runAnalysis(repo.id)} title="Run analysis" disabled={busy}><Zap size={15}/></button></div>) : <Empty icon={<GitBranch/>} title="Connect your first repository" text="Install the RepoScope GitHub App to start tracking your codebase." action={<button className="rs-primary" onClick={connectGithub}>Connect GitHub</button>}/>}</section>
     <section className="rs-panel"><div className="rs-panel-title"><div><span>RECENT WORK</span><h2>Latest activity</h2></div><button className="rs-inline-link" onClick={() => navigate('activity')}>View activity <ArrowRight size={14}/></button></div>{recent.length ? recent.map((run: Run) => <div className="rs-mini-run" key={run.id}><span className="rs-run-icon"><Activity size={16}/></span><div><strong>{repoById[run.repository_id]?.full_name ?? 'Repository analysis'}</strong><small>{new Date(run.created_at).toLocaleString()}</small></div><Status status={run.status}/></div>) : <Empty icon={<Clock3/>} title="No analysis activity yet" text="Start an analysis to see project health and findings here."/>}</section></div>
     <section className="rs-bottom-callout"><div><span>TURN SIGNALS INTO ACTION</span><h2>Keep your projects moving forward.</h2><p>Review the latest findings and save reports you want to revisit.</p></div><button className="rs-secondary" onClick={() => navigate('reports')}>Open reports <ArrowRight size={15}/></button></section>
