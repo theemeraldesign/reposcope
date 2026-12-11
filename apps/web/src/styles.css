@@ -483,3 +483,27 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .rs-severity-item.severity-info{background:#f6f9fc;border-color:#e2eaf1}
 .rs-severity-item.severity-info>span,.rs-severity-item.severity-info>strong{color:#496b8a}
 @media(max-width:600px){.rs-severity-grid{grid-template-columns:1fr}.rs-severity-item{padding:11px 13px}.rs-severity-item>strong{font-size:22px}}
+
+
+/* Expandable report inspection and direct repository links */
+.rs-report-details{margin:12px 0;border:1px solid #e5ece7;border-radius:9px;background:#fbfdfb;overflow:hidden}
+.rs-report-details>summary{display:flex;align-items:center;gap:7px;padding:11px 12px;cursor:pointer;list-style:none;color:#26754b;font-size:12px;font-weight:700}
+.rs-report-details>summary::-webkit-details-marker{display:none}
+.rs-report-details[open]>summary{border-bottom:1px solid #e5ece7}
+.rs-report-details[open]>summary svg{transform:rotate(90deg)}
+.rs-report-detail-body{padding:13px}
+.rs-report-detail-score{display:flex;align-items:baseline;gap:9px;padding-bottom:12px;border-bottom:1px solid #e8eee9}
+.rs-report-detail-score strong{font-size:25px;color:#1b754a}
+.rs-report-detail-score span,.rs-report-dimension small{font-size:11px;color:#849188}
+.rs-report-detail-body h4{margin:15px 0 8px;font-size:12px;color:#31483a}
+.rs-report-dimension{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:9px 0;border-bottom:1px solid #edf1ed}
+.rs-report-dimension>span{font-size:12px;text-transform:capitalize;color:#425548}
+.rs-report-dimension>strong{font-size:12px;color:#25392d}
+.rs-report-dimension>small{grid-column:1/-1}
+.rs-report-dimension>p{grid-column:1/-1;margin:3px 0 0;font-size:11px;line-height:1.5;color:#718076;overflow-wrap:anywhere}
+.rs-report-finding{display:grid;gap:5px;padding:10px 0;border-bottom:1px solid #edf1ed}
+.rs-report-finding>span{font-size:9px;letter-spacing:.06em;font-weight:800;color:#9a6c27}
+.rs-report-finding>strong{font-size:12px;color:#25392d}
+.rs-report-finding>p,.rs-report-finding>small{margin:0;font-size:11px;line-height:1.5;color:#718076}
+.rs-repo-title-link{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none}
+.rs-repo-title-link:hover{color:#19764b}
