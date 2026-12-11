@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowUpRight, Bell, BookOpen, ChevronRight, CircleHelp, GitBranch, Github, LayoutDashboard, LockKeyhole, Plus, Search, Settings2, ShieldCheck, Sparkles, Star, Menu, X } from 'lucide-react';
+import { Activity, ArrowUpRight, ArrowRight, Bell, BookOpen, ChevronRight, CircleHelp, GitBranch, Github, LayoutDashboard, LockKeyhole, Plus, Search, Settings2, ShieldCheck, Sparkles, Star, Menu, X, CheckCircle2, Code2, GitPullRequest, Shield, Zap } from 'lucide-react';
 import { createClient, type Session } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -24,6 +24,16 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [githubBusy, setGithubBusy] = useState(false);
   const [githubError, setGithubError] = useState('');
+  const [githubConnected, setGithubConnected] = useState(false);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('github') === 'connected') {
+      setGithubConnected(true);
+      url.searchParams.delete('github');
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -121,6 +131,7 @@ function App() {
 
   if (!supabase) return <SetupScreen />;
   if (loading) return <div className="loading-screen"><span className="brand-mark">R</span><p>Preparing your workspace…</p></div>;
+  if (!session && window.location.pathname !== '/login') return <LandingPage />;
   if (!session) return <AuthScreen email={email} password={password} setEmail={setEmail} setPassword={setPassword} mode={authMode} setMode={setAuthMode} error={authError} onSubmit={authenticate} googleBusy={googleBusy} onGoogleSignIn={signInWithGoogle} />;
 
   const initials = (session.user.email ?? 'U').slice(0, 1).toUpperCase();
@@ -145,6 +156,7 @@ function App() {
       <header className="topbar"><button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumb">Workspace <ChevronRight size={14}/> Overview</div><div className="top-actions"><span className="status-dot"/> All systems operational <button className="icon-button"><Bell size={18}/></button></div></header>
       <div className="content">
         <section className="welcome-row"><div><div className="eyebrow">REPOSITORY INTELLIGENCE</div><h1>Your codebase, in focus.</h1><p className="subheading">A clear picture of what is happening across your repositories.</p></div><button className="primary-button" onClick={connectGithub} disabled={githubBusy}><Plus size={17}/> {githubBusy ? "Opening GitHub…" : "Connect GitHub"}</button></section>
+        {githubConnected && <div className="github-success" role="status"><CheckCircle2 size={17}/> GitHub installation connected. Syncing your repositories…</div>}
         {githubError && <div className="auth-error" role="alert">{githubError}</div>}
         {analysisNotice && <div className="auth-error" role="status">{analysisNotice}</div>}
         <section className="metric-grid">
@@ -162,6 +174,50 @@ function App() {
         <div className="footer-note"><Sparkles size={14}/> Insights are based on repository evidence, with data freshness shown in every report.</div>
       </div>
     </main>
+  </div>;
+}
+
+function LandingPage() {
+  return <div className="landing-page">
+    <header className="landing-nav">
+      <a className="landing-brand" href="/"><span className="brand-mark">R</span><span>reposcope</span></a>
+      <nav><a href="#features">Features</a><a href="#workflow">How it works</a><a href="#security">Security</a></nav>
+      <div className="landing-nav-actions"><a className="landing-signin" href="/login">Sign in</a><a className="landing-cta" href="/login">Get started <ArrowUpRight size={15}/></a></div>
+    </header>
+    <main>
+      <section className="landing-hero">
+        <div className="landing-hero-copy">
+          <div className="landing-kicker"><span/> REPOSITORY INTELLIGENCE FOR BUILDERS</div>
+          <h1>Know your codebase.<br/><em>Build with confidence.</em></h1>
+          <p>RepoScope turns GitHub activity and repository signals into a clearer view of project health, maintenance risks and engineering progress.</p>
+          <div className="landing-hero-actions"><a className="landing-cta large" href="/login">Connect your GitHub <ArrowRight size={17}/></a><a className="landing-text-link" href="#features">Explore the platform <ChevronRight size={15}/></a></div>
+          <div className="landing-proof"><span><CheckCircle2 size={15}/> Read-only repository access</span><span><CheckCircle2 size={15}/> Private by default</span></div>
+        </div>
+        <div className="landing-product-card">
+          <div className="preview-top"><div><span className="preview-dot"/> REPOSITORY OVERVIEW</div><span className="preview-live">LIVE PREVIEW</span></div>
+          <div className="preview-repo"><div className="preview-github"><Github size={20}/></div><div><strong>your-project</strong><small>main · Updated recently</small></div><span className="preview-branch">Private</span></div>
+          <div className="preview-score"><div><small>PROJECT HEALTH</small><strong>In focus</strong><span>Understand the signals behind your code.</span></div><div className="preview-ring"><span>R</span></div></div>
+          <div className="preview-stats"><div><small>ACTIVITY</small><strong><Activity size={14}/> Tracked</strong></div><div><small>MAINTENANCE</small><strong><ShieldCheck size={14}/> Reviewed</strong></div><div><small>INSIGHTS</small><strong><Zap size={14}/> Evidence-led</strong></div></div>
+          <div className="preview-note"><Sparkles size={14}/> A clearer picture of what needs attention.</div>
+        </div>
+        <div className="landing-orb orb-one"/><div className="landing-orb orb-two"/>
+      </section>
+      <section className="landing-strip"><span>BUILT FOR DEVELOPERS WHO CARE ABOUT</span><strong>Code quality</strong><i/><strong>Project momentum</strong><i/><strong>Engineering visibility</strong></section>
+      <section className="landing-section" id="features">
+        <div className="landing-section-heading"><div className="landing-kicker">A BETTER VIEW OF YOUR WORK</div><h2>From repository activity<br/>to useful engineering insight.</h2><p>Keep the important signals in one workspace. Understand what is happening, then decide what to do next.</p></div>
+        <div className="landing-feature-grid">
+          <article><span className="feature-icon"><Activity size={20}/></span><h3>Repository health</h3><p>Review repository signals and health assessments with clear evidence behind each result.</p></article>
+          <article><span className="feature-icon"><GitPullRequest size={20}/></span><h3>Development activity</h3><p>Bring commits, issues and pull request activity into a single project view.</p></article>
+          <article><span className="feature-icon"><ShieldCheck size={20}/></span><h3>Maintenance signals</h3><p>Spot maintenance concerns and dependency risks before they become harder to manage.</p></article>
+          <article><span className="feature-icon"><Code2 size={20}/></span><h3>Understandable reports</h3><p>Turn technical evidence into findings and practical next steps for your project.</p></article>
+        </div>
+        <p className="landing-disclaimer">RepoScope is actively being developed. Feature availability depends on the current release and connected repository data.</p>
+      </section>
+      <section className="landing-workflow" id="workflow"><div><div className="landing-kicker">A SIMPLE WORKFLOW</div><h2>Your repositories.<br/>One clear workspace.</h2><p>Start with your GitHub account. Choose the repositories you want RepoScope to inspect. Review the data and analysis as it becomes available.</p><a className="landing-cta" href="/login">Start with GitHub <ArrowRight size={16}/></a></div><div className="workflow-steps"><div><span>01</span><section><strong>Connect GitHub</strong><p>Install the RepoScope GitHub App and grant access to selected repositories.</p></section></div><div><span>02</span><section><strong>Sync your projects</strong><p>RepoScope brings authorised repository details into your private workspace.</p></section></div><div><span>03</span><section><strong>Review insights</strong><p>Run an analysis and review findings, scores and recommendations.</p></section></div></div></section>
+      <section className="landing-security" id="security"><div className="security-icon"><Shield size={25}/></div><div><div className="landing-kicker">YOUR CODE STAYS YOURS</div><h2>Privacy and control come first.</h2><p>RepoScope uses a GitHub App with read-only repository permissions. Private repository data is scoped to your account and is not made public by default.</p></div><a href="https://github.com/theemeraldesign/reposcope/blob/main/docs/SECURITY.md" target="_blank" rel="noreferrer">Read security notes <ArrowUpRight size={15}/></a></section>
+      <section className="landing-final"><div className="landing-kicker">MAKE YOUR NEXT DECISION WITH CONTEXT</div><h2>See the bigger picture<br/>behind your repositories.</h2><a className="landing-cta large" href="/login">Get started with RepoScope <ArrowRight size={17}/></a></section>
+    </main>
+    <footer className="landing-footer"><a className="landing-brand" href="/"><span className="brand-mark">R</span><span>reposcope</span></a><span>Repository intelligence for thoughtful engineering.</span><div><a href="https://github.com/theemeraldesign/reposcope" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/theemeraldesign/reposcope/issues" target="_blank" rel="noreferrer">Support & issues</a><a href="https://github.com/theemeraldesign/reposcope/blob/main/README.md" target="_blank" rel="noreferrer">Documentation</a></div><small>© {new Date().getFullYear()} RepoScope. Built by Emerald Designs.</small></footer>
   </div>;
 }
 
