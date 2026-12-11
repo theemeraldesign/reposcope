@@ -178,7 +178,9 @@ async function processWebhookEvent(job, env) {
   if (!delivery) return { skipped: "delivery_not_found" };
   if (delivery.processed_at) return { skipped: "already_processed" };
 
-  const supported = new Set(["push", "issues", "issue_comment", "pull_request", "pull_request_review", "release", "check_run", "check_suite", "workflow_run"]);
+  // Only code-changing events trigger a repository scan. CI check events can fire
+  // dozens of times per push and must never create an analysis storm.
+  const supported = new Set(["push", "release"]);
   const repositoryGithubId = delivery.payload?.repository?.id;
   if (!supported.has(delivery.event_type) || !repositoryGithubId || !delivery.installation_id) {
     await adminRequest("/rest/v1/webhook_deliveries?delivery_id=eq." + encodeURIComponent(job.deliveryId), env, {
@@ -192,6 +194,13 @@ async function processWebhookEvent(job, env) {
     env
   );
   for (const repository of repositories || []) {
+    const recentCutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const recentRuns = await adminRequest(
+      "/rest/v1/analysis_runs?select=id,status&repository_id=eq." + encodeURIComponent(repository.id) + "&created_at=gte." + encodeURIComponent(recentCutoff) + "&order=created_at.desc&limit=1",
+      env
+    );
+    if (recentRuns?.length) continue;
+
     const created = await adminRequest("/rest/v1/analysis_runs", env, {
       method: "POST",
       headers: { prefer: "return=representation" },
