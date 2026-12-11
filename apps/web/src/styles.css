@@ -390,3 +390,49 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 
 .rs-shell.sidebar-collapsed .rs-sidebar{transform:translateX(-105%)}.rs-shell.sidebar-collapsed .rs-main{margin-left:0}.rs-shell.sidebar-collapsed .rs-topbar{left:18px!important}
 @media(max-width:760px){.rs-shell.sidebar-collapsed .rs-topbar{left:8px!important}}
+
+
+/* Readability and brand scale refinement */
+.rs-topbar-brand img{width:52px!important;height:52px!important;max-width:52px!important;max-height:52px!important}
+.rs-topbar{min-height:66px!important}
+.rs-shell{font-size:16px!important}
+.rs-nav-item{font-size:14px!important;min-height:46px!important}
+.rs-workspace-label{font-size:11px!important}
+.rs-breadcrumb,.rs-top-actions{font-size:13px!important}
+.rs-page-heading p,.rs-overview-hero p,.rs-panel p,.rs-repo-card p,.rs-report-card p,.rs-settings-card p,.rs-help-card p,.rs-empty p,.rs-legal-page article p{font-size:14px!important;line-height:1.75!important}
+.rs-eyebrow,.rs-page-heading>div>span{font-size:11px!important}
+.rs-primary,.rs-secondary,.rs-ghost,.rs-danger-button{font-size:13px!important;min-height:42px!important}
+.rs-toolbar input,.rs-toolbar select{font-size:14px!important}
+.rs-repo-info strong,.rs-activity-row>div strong,.rs-repo-card h3,.rs-report-card h3,.rs-settings-card h2,.rs-help-card strong{font-size:15px!important}
+.rs-repo-info small,.rs-repo-meta,.rs-activity-row small,.rs-report-card small,.rs-muted,.rs-settings-card label,.rs-check-list,.rs-inline-empty,.rs-empty{font-size:13px!important}
+.rs-status,.rs-visibility{font-size:11px!important}
+.rs-activity-row{font-size:13px!important}
+.rs-table-head{font-size:11px!important}
+.rs-settings-card input{font-size:14px!important;height:44px!important}
+.rs-faq summary,.rs-faq details p{font-size:14px!important}
+.rs-footer{font-size:12px!important}
+.landing-nav nav a,.landing-signin,.landing-cta,.landing-text-link{font-size:14px!important}
+.landing-hero-copy>p,.landing-section-heading>p,.landing-workflow>div>p,.landing-security p{font-size:16px!important;line-height:1.8!important}
+.landing-kicker{font-size:11px!important}
+.landing-proof span,.landing-strip strong,.landing-feature-grid p,.workflow-steps p,.landing-footer>span,.landing-footer>div a{font-size:13px!important}
+.landing-feature-grid h3,.workflow-steps strong{font-size:16px!important}
+.landing-security>a{font-size:13px!important}
+.landing-brand img{width:52px!important;height:52px!important;max-width:52px!important;max-height:52px!important}
+.auth-card>p,.auth-card label,.auth-switch,.secure-note{font-size:14px!important;line-height:1.7!important}
+.auth-card input{font-size:16px!important;min-height:46px!important}
+.auth-card button{font-size:14px!important}
+.rs-legal-page article section p,.rs-legal-intro{font-size:15px!important}
+.rs-legal-page>footer{font-size:12px!important}
+@media(max-width:760px){
+ .rs-topbar-brand img{width:46px!important;height:46px!important;max-width:46px!important;max-height:46px!important}
+ .rs-topbar{height:60px!important;min-height:60px!important}
+ .rs-topbar-brand .rs-wordmark{font-size:16px!important}
+ .rs-breadcrumb{font-size:12px!important}
+ .rs-content{padding-left:16px!important;padding-right:16px!important}
+ .rs-page-heading h1{font-size:28px!important}
+ .rs-page-heading p,.rs-overview-hero p,.rs-panel p,.rs-repo-card p,.rs-report-card p,.rs-settings-card p,.rs-help-card p{font-size:14px!important}
+ .landing-brand img{width:46px!important;height:46px!important}
+ .landing-hero-copy>p{font-size:15px!important}
+ .landing-feature-grid p{font-size:12px!important}
+ .landing-nav .rs-wordmark{font-size:17px!important}
+}
