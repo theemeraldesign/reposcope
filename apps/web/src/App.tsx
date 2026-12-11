@@ -212,11 +212,11 @@ function LandingPage() {
           <div className="landing-proof"><span><CheckCircle2 size={15}/> Read-only repository access</span><span><CheckCircle2 size={15}/> Private by default</span></div>
         </div>
         <div className="landing-product-card">
-          <div className="preview-top"><div><span className="preview-dot"/> REPOSITORY OVERVIEW</div><span className="preview-live">LIVE PREVIEW</span></div>
-          <div className="preview-repo"><div className="preview-github"><Github size={20}/></div><div><strong>your-project</strong><small>main · Updated recently</small></div><span className="preview-branch">Private</span></div>
+          <div className="preview-top"><div><span className="preview-dot"/> REPOSITORY OVERVIEW</div><span className="preview-live">ILLUSTRATIVE SAMPLE</span></div>
+          <div className="preview-repo"><div className="preview-github"><Github size={20}/></div><div><strong>sample-org / api-platform</strong><small>Example repository · main branch</small></div><span className="preview-branch">Private</span></div>
           <div className="preview-score"><div><small>PROJECT HEALTH</small><strong>In focus</strong><span>Understand the signals behind your code.</span></div><div className="preview-ring"><span>R</span></div></div>
           <div className="preview-stats"><div><small>ACTIVITY</small><strong><Activity size={14}/> Tracked</strong></div><div><small>MAINTENANCE</small><strong><ShieldCheck size={14}/> Reviewed</strong></div><div><small>INSIGHTS</small><strong><Zap size={14}/> Evidence-led</strong></div></div>
-          <div className="preview-note"><Sparkles size={14}/> A clearer picture of what needs attention.</div>
+          <div className="preview-note"><Sparkles size={14}/> Example interface only. Your workspace displays your connected GitHub data.</div>
         </div>
         <div className="landing-orb orb-one"/><div className="landing-orb orb-two"/>
       </section>
