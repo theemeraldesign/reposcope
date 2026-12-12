@@ -27,7 +27,7 @@ function App() {
 
   useEffect(() => {
     const path = window.location.pathname.replace(/\/$/, '') || '/';
-    const pageMeta: Record<string, { title: string; description: string }> = {
+    const pageMeta = {
       '/': {
         title: 'RepoScope | GitHub Repository Health & Engineering Insights',
         description: 'Understand GitHub repository health, engineering activity, maintenance risks and project progress with evidence-led insights from RepoScope.',
