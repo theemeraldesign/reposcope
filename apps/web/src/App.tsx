@@ -26,6 +26,47 @@ function App() {
   const [githubConnected, setGithubConnected] = useState(false);
 
   useEffect(() => {
+    const path = window.location.pathname.replace(/\\/$/, '') || '/';
+    const pageMeta: Record<string, { title: string; description: string }> = {
+      '/': {
+        title: 'RepoScope | GitHub Repository Health & Engineering Insights',
+        description: 'Understand GitHub repository health, engineering activity, maintenance risks and project progress with evidence-led insights from RepoScope.',
+      },
+      '/privacy': { title: 'Privacy Policy | RepoScope', description: 'Read how RepoScope handles account information, GitHub repository data, reports, storage and privacy requests.' },
+      '/terms': { title: 'Terms of Service | RepoScope', description: 'Review the terms governing access to and use of the RepoScope repository intelligence platform.' },
+      '/security': { title: 'Security Practices | RepoScope', description: 'Learn how RepoScope approaches GitHub permissions, credential handling, data isolation and vulnerability reports.' },
+      '/cookies': { title: 'Cookie Policy | RepoScope', description: 'Learn about essential browser storage and session cookies used by RepoScope.' },
+    };
+    const page = pageMeta[path];
+    const privateRoute = Boolean(session) || ['/login', '/signup', '/sign'].includes(path) || path.startsWith('/shared/') || !page;
+    const setMeta = (selector: string, attribute: string, value: string) => {
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = document.createElement('meta');
+        const [key, expected] = selector.match(/\\[(name|property)="([^"]+)"\\]/)?.slice(1) ?? [];
+        if (key && expected) element.setAttribute(key, expected);
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
+    if (page) {
+      document.title = page.title;
+      setMeta('meta[name="description"]', 'content', page.description);
+      setMeta('meta[property="og:title"]', 'content', page.title);
+      setMeta('meta[property="og:description"]', 'content', page.description);
+    }
+    setMeta('meta[name="robots"]', 'content', privateRoute ? 'noindex, nofollow, noarchive' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    setMeta('meta[name="googlebot"]', 'content', privateRoute ? 'noindex, nofollow, noarchive' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = `https://getreposcope.cc.cd${page ? path === '/' ? '/' : path : '/'}`;
+  }, [session]);
+
+  useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get('github') === 'connected') {
       setGithubConnected(true);
