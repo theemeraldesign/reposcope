@@ -26,7 +26,7 @@ function App() {
   const [githubConnected, setGithubConnected] = useState(false);
 
   useEffect(() => {
-    const path = window.location.pathname.replace(/\\/$/, '') || '/';
+    const path = window.location.pathname.replace(/\/$/, '') || '/';
     const pageMeta: Record<string, { title: string; description: string }> = {
       '/': {
         title: 'RepoScope | GitHub Repository Health & Engineering Insights',
@@ -43,7 +43,7 @@ function App() {
       let element = document.head.querySelector<HTMLMetaElement>(selector);
       if (!element) {
         element = document.createElement('meta');
-        const [key, expected] = selector.match(/\\[(name|property)="([^"]+)"\\]/)?.slice(1) ?? [];
+        const [key, expected] = selector.match(/\[(name|property)="([^"]+)"\]/)?.slice(1) ?? [];
         if (key && expected) element.setAttribute(key, expected);
         document.head.appendChild(element);
       }
