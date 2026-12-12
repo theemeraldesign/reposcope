@@ -37,7 +37,7 @@ function App() {
       '/security': { title: 'Security Practices | RepoScope', description: 'Learn how RepoScope approaches GitHub permissions, credential handling, data isolation and vulnerability reports.' },
       '/cookies': { title: 'Cookie Policy | RepoScope', description: 'Learn about essential browser storage and session cookies used by RepoScope.' },
     };
-    const page = pageMeta[path];
+    const page = pageMeta[path as keyof typeof pageMeta];
     const privateRoute = Boolean(session) || ['/login', '/signup', '/sign'].includes(path) || path.startsWith('/shared/') || !page;
     const setMeta = (selector: string, attribute: string, value: string) => {
       let element = document.head.querySelector<HTMLMetaElement>(selector);
