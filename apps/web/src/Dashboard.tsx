@@ -296,7 +296,7 @@ function TrendPanel({ runs, snapshots, repos }: { runs: Run[]; snapshots: any[];
     </div>
   </section>;
 }
-function Overview({ repos, runs, snapshots, stars, latestCompletedRuns, latestByRepo, repoById, navigate, githubConnected, runAnalysis, busy }: any) {
+function Overview({ repos, runs, snapshots, stars, latestCompletedRuns, latestByRepo, repoById, navigate, githubConnected, connectGithub, githubBusy, runAnalysis, busy }: any) {
   const completed = runs.filter((r: Run) => r.status === 'completed').length;
   const queued = runs.filter((r: Run) => r.status === 'queued' || r.status === 'running').length;
   const recent = runs.slice(0,5);
