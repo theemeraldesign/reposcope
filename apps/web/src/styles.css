@@ -539,3 +539,80 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .rs-overview-actions .rs-primary,.rs-overview-actions .rs-secondary{min-height:39px;font-size:12px}
 .rs-overview-hero,.rs-hero-art{display:none!important}
 @media(max-width:620px){.rs-overview-heading{grid-template-columns:1fr;gap:12px;padding-bottom:15px}.rs-overview-heading>div:first-child,.rs-overview-status,.rs-overview-actions{grid-column:1;grid-row:auto}.rs-overview-status{justify-self:start}.rs-overview-actions{flex-wrap:wrap}.rs-overview-actions button{flex:1}}
+
+
+/* Standard desktop widths: use the available workspace without crowding cards. */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .rs-content {
+    width: min(100%, 1480px);
+    padding-inline: 30px;
+  }
+
+  .rs-repo-grid,
+  .rs-report-grid,
+  .rs-settings-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .rs-help-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+/* Large-screen workspace layout. Existing compact breakpoints remain authoritative. */
+@media (min-width: 1440px) {
+  .rs-content {
+    width: min(100%, 1560px);
+    padding: 40px clamp(36px, 2.6vw, 52px) 28px;
+  }
+
+  .rs-repo-grid,
+  .rs-report-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .rs-settings-grid,
+  .rs-help-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .landing-nav,
+  .landing-hero,
+  .landing-section,
+  .landing-workflow,
+  .landing-footer {
+    max-width: 1480px;
+  }
+
+  .landing-hero {
+    min-height: 700px;
+    grid-template-columns: minmax(0, 1.04fr) minmax(500px, .96fr);
+    gap: clamp(56px, 5vw, 88px);
+  }
+
+  .landing-product-card {
+    max-width: 560px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .rs-content {
+    width: min(100%, 1640px);
+  }
+
+  .landing-nav,
+  .landing-hero,
+  .landing-section,
+  .landing-workflow,
+  .landing-footer {
+    max-width: 1560px;
+  }
+
+  .landing-hero h1 {
+    font-size: clamp(64px, 4.3vw, 78px);
+  }
+}
