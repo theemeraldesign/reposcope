@@ -67,7 +67,13 @@ Do not describe RepoScope as a security scanner or compliance product until thos
 - [Production app](https://getreposcope.cc.cd)
 - [Source code](https://github.com/theemeraldesign/reposcope)
 - [Issue tracker](https://github.com/theemeraldesign/reposcope/issues)
+- [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+- [Infrastructure inventory](docs/INFRASTRUCTURE.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Deployment guide](docs/DEPLOYMENT.md)
 - [Security notes](docs/SECURITY.md)
+- [Terms of service](https://getreposcope.cc.cd/terms)
+- [Privacy policy](https://getreposcope.cc.cd/privacy)
 - [Support](mailto:support@getreposcope.cc.cd)
 - [Emerald Designs](https://emeralddesigns.cc.cd)
 
